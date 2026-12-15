@@ -11,7 +11,7 @@ const V2 = (x, y) => new THREE.Vector2(x, y);
 function lathe(pts, seg) { return new THREE.LatheGeometry(pts.map(p => V2(p[0], p[1])), seg || 40); }
 // --- Skin: the current room's take on the desk objects (set before items are built) ---
 const METALS = { brass: [0xb48a44, 1], chrome: [0xc9ced4, 1], iron: [0x1c1c1e, .7], copper: [0xb9744a, 1], gold: [0xd4af5a, 1], steel: [0x8a94a2, 1] };
-const DEFAULT_SKIN = { metal: 'brass', shade: 0x20382f, ceramic: 0xefe8db, accent: 0x9db5a4, cover: 0x2c4a3e, wax: 0xf2e3c2, pot: 0xe4dccd, wood: 'walnut', led: [255, 176, 86], charm: 'globe' };
+const DEFAULT_SKIN = { lamp: 'gooseneck', lampColor: 0xffc98c, plant: 'leafy', plant2: 'snake', cup: 'mug', metal: 'brass', shade: 0x20382f, ceramic: 0xefe8db, accent: 0x9db5a4, cover: 0x2c4a3e, wax: 0xf2e3c2, pot: 0xe4dccd, wood: 'walnut', led: [255, 176, 86], charm: 'globe' };
 export const SKIN = Object.assign({}, DEFAULT_SKIN);
 export function setItemSkin(sk) { Object.keys(SKIN).forEach(k => delete SKIN[k]); Object.assign(SKIN, DEFAULT_SKIN, sk || {}); }
 function brass(ro) { const m = METALS[SKIN.metal] || METALS.brass; return mat(m[0], ro === undefined ? .3 : ro, m[1], { envMapIntensity: 1 }); }
@@ -56,50 +56,122 @@ export function loadGLBModel(path, scale, onLoad) {
 // ------------------------------------------------------------
 // Desk lamp — brass gooseneck with an enamel dome shade
 // ------------------------------------------------------------
-export function makeLamp() {
-  const g = new THREE.Group(), B = brass(.28);
-  // Weighted base
-  g.add(mk(lathe([[0, 0], [.4, 0], [.43, .02], [.43, .05], [.4, .075], [.12, .1], [.06, .16], [0, .16]]), B, 0, 0, 0, 0, 0, 0, true));
-  // Stem + gooseneck
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, .14, 0), new THREE.Vector3(0, 1.0, 0), new THREE.Vector3(.01, 1.7, 0),
-    new THREE.Vector3(.2, 2.2, 0), new THREE.Vector3(.56, 2.36, 0), new THREE.Vector3(.82, 2.26, 0),
-  ]);
-  g.add(mk(new THREE.TubeGeometry(curve, 48, .032, 12), B, 0, 0, 0, 0, 0, 0, true));
-  g.add(mk(new THREE.SphereGeometry(.05, 16, 12), B, .01, 1.7, 0));
-  // Head (tilted toward the work area)
-  const head = new THREE.Group(); head.position.set(.84, 2.22, 0); head.rotation.z = .3; g.add(head);
-  head.add(mk(new THREE.CylinderGeometry(.06, .075, .12, 18), B, 0, .05, 0));
-  const shadeProf = [[.07, 0], [.2, -.03], [.36, -.14], [.46, -.3], [.49, -.42]];
-  const outer = mk(lathe(shadeProf, 48), glaze(SKIN.shade, .32, { side: THREE.DoubleSide }), 0, 0, 0, 0, 0, 0, true);
-  head.add(outer);
-  const innerM = mat(0xf3ead8, .7, 0, { emissive: new THREE.Color(0xffc98a), emissiveIntensity: 0 });
-  head.add(mk(lathe(shadeProf.map(p => [p[0] * .965, p[1] - .012]), 48), innerM));
-  const rim = mk(new THREE.TorusGeometry(.49, .012, 8, 48), B, 0, -.42, 0, Math.PI / 2, 0, 0); head.add(rim);
-  const bm = new THREE.MeshBasicMaterial({ color: 0x40382e, toneMapped: false });
-  head.add(mk(new THREE.SphereGeometry(.1, 16, 12), bm, 0, -.2, 0));
-  const glow = makeGlow(0xffc27a, 2.6, 0); glow.position.set(0, -.3, 0); head.add(glow);
-  // Light: a soft spot under the shade + a little warm spill
-  const sp = new THREE.SpotLight(col(0xffc98c), 0, 14, 1.02, .85, 1.3);
-  sp.position.set(0, -.12, 0);
-  const st = new THREE.Object3D(); st.position.set(0, -3, 0); head.add(st); sp.target = st; head.add(sp);
-  sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0012; sp.shadow.normalBias = .02; sp.shadow.radius = 5;
-  sp.shadow.camera.near = .3; sp.shadow.camera.far = 14;
-  const pt = new THREE.PointLight(col(0xffb877), 0, 5, 2);
-  pt.position.set(0, -.5, 0); head.add(pt);
-  // Bounce: the lit desktop throws warm light back into the room
-  const bounce = new THREE.PointLight(col(0xffc898), 0, 15, 1.4);
-  bounce.position.set(1.9, .9, 0); g.add(bounce);
-  g.userData.pt = pt; g.userData.sp = sp; g.userData.bm = bm;
+// Desk lamps — one switch, several designs (SKIN.lamp picks the model)
+// ------------------------------------------------------------
+function rod(a, b, r, m) {           // cylinder between two points
+  const A = new THREE.Vector3(a[0], a[1], a[2]), Bv = new THREE.Vector3(b[0], b[1], b[2]), d = Bv.clone().sub(A);
+  const c = mk(new THREE.CylinderGeometry(r, r, d.length(), 10), m, 0, 0, 0, 0, 0, 0, true);
+  c.position.copy(A).addScaledVector(d, .5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return c;
+}
+// Lights + switch shared by every lamp. o: { parent, at:[x,y,z], aim:[x,y,z], angle, omni, glow, emit(on) }
+function lampRig(g, o) {
+  const P = o.parent || g, c = col(SKIN.lampColor), at = o.at;
+  const sp = new THREE.SpotLight(c, 0, 14, o.angle || 1.02, .9, 1.3); sp.position.set(at[0], at[1], at[2]);
+  const st = new THREE.Object3D(); st.position.set(o.aim[0], o.aim[1], o.aim[2]); P.add(st); sp.target = st; P.add(sp);
+  sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0012; sp.shadow.normalBias = .02; sp.shadow.radius = 5; sp.shadow.camera.near = .3; sp.shadow.camera.far = 14;
+  const pt = new THREE.PointLight(c, 0, o.omni ? 9 : 5, o.omni ? 1.6 : 2); pt.position.set(at[0], at[1] + (o.omni ? 0 : -.38), at[2]); P.add(pt);
+  const bounce = new THREE.PointLight(col(0xffc898).lerp(c, .5), 0, 15, 1.4); bounce.position.set(o.omni ? .4 : 1.9, .9, o.omni ? .8 : 0); g.add(bounce);
+  const glow = makeGlow(new THREE.Color(SKIN.lampColor).getHex(), o.glow || 2.6, 0); glow.position.set(at[0], at[1] - (o.omni ? 0 : .18), at[2]); P.add(glow);
+  g.userData.pt = pt; g.userData.sp = sp;
   g.userData.setOn = function (on) {
-    sp.intensity = on ? 5.2 : 0; pt.intensity = on ? .7 : 0; bounce.intensity = on ? .24 : 0;
-    bm.color.set(on ? 0xfff0d4 : 0x40382e);
-    innerM.emissiveIntensity = on ? .85 : 0;
-    glow.material.opacity = on ? .5 : 0; glow.visible = on;
+    sp.intensity = on ? (o.omni ? 2.4 : 5.2) : 0; pt.intensity = on ? (o.omni ? 1.5 : .7) : 0; bounce.intensity = on ? .24 : 0;
+    glow.material.opacity = on ? .5 : 0; glow.visible = on; if (o.emit) o.emit(on);
   };
   g.userData.setOn(false);
-  return g;
 }
+function bulbMat() { return new THREE.MeshBasicMaterial({ color: 0x40382e, toneMapped: false }); }
+function bulbOn(bm, on) { if (on) bm.color.copy(new THREE.Color(SKIN.lampColor)).lerp(new THREE.Color(0xffffff), .55); else bm.color.set(0x40382e); }
+function glowShade(c) { return mat(c, .6, 0, { emissive: new THREE.Color(SKIN.lampColor), emissiveIntensity: 0, side: THREE.DoubleSide }); }
+
+const LAMPS = {
+  // Brass gooseneck with an enamel dome
+  gooseneck(g) {
+    const B = brass(.28);
+    g.add(mk(lathe([[0, 0], [.4, 0], [.43, .02], [.43, .05], [.4, .075], [.12, .1], [.06, .16], [0, .16]]), B, 0, 0, 0, 0, 0, 0, true));
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, .14, 0), new THREE.Vector3(0, 1.0, 0), new THREE.Vector3(.01, 1.7, 0), new THREE.Vector3(.2, 2.2, 0), new THREE.Vector3(.56, 2.36, 0), new THREE.Vector3(.82, 2.26, 0)]);
+    g.add(mk(new THREE.TubeGeometry(curve, 48, .032, 12), B, 0, 0, 0, 0, 0, 0, true)); g.add(mk(new THREE.SphereGeometry(.05, 16, 12), B, .01, 1.7, 0));
+    const head = new THREE.Group(); head.position.set(.84, 2.22, 0); head.rotation.z = .3; g.add(head);
+    head.add(mk(new THREE.CylinderGeometry(.06, .075, .12, 18), B, 0, .05, 0));
+    const prof = [[.07, 0], [.2, -.03], [.36, -.14], [.46, -.3], [.49, -.42]];
+    head.add(mk(lathe(prof, 48), glaze(SKIN.shade, .32, { side: THREE.DoubleSide }), 0, 0, 0, 0, 0, 0, true));
+    const inner = mat(0xf3ead8, .7, 0, { emissive: new THREE.Color(SKIN.lampColor), emissiveIntensity: 0 }); head.add(mk(lathe(prof.map(p => [p[0] * .965, p[1] - .012]), 48), inner));
+    head.add(mk(new THREE.TorusGeometry(.49, .012, 8, 48), B, 0, -.42, 0, Math.PI / 2, 0, 0));
+    const bm = bulbMat(); head.add(mk(new THREE.SphereGeometry(.1, 16, 12), bm, 0, -.2, 0));
+    lampRig(g, { parent: head, at: [0, -.12, 0], aim: [0, -3, 0], emit(on) { bulbOn(bm, on); inner.emissiveIntensity = on ? .85 : 0; } });
+  },
+  // Banker's lamp: glass trough shade on a brass column
+  banker(g) {
+    const B = brass(.28);
+    g.add(mk(rbox(.86, .07, .5, .03, 3), B, 0, .035, 0, 0, 0, 0, true)); g.add(mk(lathe([[0, .07], [.09, .07], [.06, .14], [.035, .2], [.035, 1.25], [.06, 1.3], [0, 1.3]], 20), B, 0, 0, 0, 0, 0, 0, true));
+    g.add(rod([0, 1.28, 0], [0, 1.5, .14], .03, B));
+    const head = new THREE.Group(); head.position.set(0, 1.56, .2); head.rotation.x = .22; g.add(head);
+    const sm = glaze(SKIN.shade, .15, { side: THREE.DoubleSide, emissive: col(SKIN.shade), emissiveIntensity: 0, transparent: true, opacity: .93 });
+    const shade = mk(new THREE.CylinderGeometry(.25, .25, 1.0, 28, 1, true, 0, Math.PI), sm, 0, 0, 0, 0, 0, Math.PI / 2, true); head.add(shade);
+    [-.5, .5].forEach(x => { const cap = mk(new THREE.CircleGeometry(.25, 20, 0, Math.PI), sm, x, 0, 0, 0, x > 0 ? Math.PI / 2 : -Math.PI / 2, 0); head.add(cap); });
+    head.add(mk(new THREE.CylinderGeometry(.022, .022, 1.06, 10), B, 0, .25, 0, 0, 0, Math.PI / 2));
+    const bm = bulbMat(); head.add(mk(new THREE.CylinderGeometry(.05, .05, .8, 12), bm, 0, .08, 0, 0, 0, Math.PI / 2));
+    for (let i = 0; i < 7; i++) g.add(mk(new THREE.SphereGeometry(.012, 6, 6), B, .34, 1.4 - i * .045, .3));
+    lampRig(g, { parent: head, at: [0, .05, 0], aim: [0, -3, .5], angle: 1.1, emit(on) { bulbOn(bm, on); sm.emissiveIntensity = on ? .55 : 0; } });
+  },
+  // Architect's lamp: two jointed arms and a cone shade
+  arch(g) {
+    const B = brass(.3), S = glaze(SKIN.shade, .32, { side: THREE.DoubleSide });
+    g.add(mk(lathe([[0, 0], [.36, 0], [.38, .03], [.36, .07], [.08, .09], [.06, .16], [0, .16]], 32), S, 0, 0, 0, 0, 0, 0, true));
+    const a = [0, .14, 0], b = [-.42, 1.32, 0], c = [.62, 2.02, 0];
+    [-.045, .045].forEach(z => { g.add(rod([a[0], a[1], z], [b[0], b[1], z], .016, B)); g.add(rod([b[0], b[1], z], [c[0], c[1], z], .016, B)); });
+    [a, b, c].forEach(p => g.add(mk(new THREE.CylinderGeometry(.05, .05, .14, 14), B, p[0], p[1], p[2], Math.PI / 2, 0, 0, true)));
+    g.add(rod([b[0] - .02, b[1] - .3, 0], [a[0] - .06, a[1] + .5, 0], .008, mat(0x8a8a8a, .4, .8)));
+    const head = new THREE.Group(); head.position.set(c[0] + .06, c[1], 0); head.rotation.z = .55; g.add(head);
+    const prof = [[.06, .08], [.1, 0], [.14, -.1], [.4, -.46], [.42, -.5]];
+    head.add(mk(lathe(prof, 40), S, 0, 0, 0, 0, 0, 0, true));
+    const inner = mat(0xf3ead8, .7, 0, { emissive: new THREE.Color(SKIN.lampColor), emissiveIntensity: 0 }); head.add(mk(lathe(prof.map(p => [p[0] * .95, p[1] - .012]), 40), inner));
+    const bm = bulbMat(); head.add(mk(new THREE.SphereGeometry(.09, 14, 10), bm, 0, -.26, 0));
+    lampRig(g, { parent: head, at: [0, -.16, 0], aim: [0, -3, 0], emit(on) { bulbOn(bm, on); inner.emissiveIntensity = on ? .85 : 0; } });
+  },
+  // Andon: paper panels in a wooden frame
+  paper(g) {
+    const W = woodMat('walnut', .1, .6, 0x8a7a68), pm = mat(0xfbf4e4, .95, 0, { emissive: new THREE.Color(SKIN.lampColor), emissiveIntensity: 0, side: THREE.DoubleSide });
+    const h = 1.5, w = .34;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(c => g.add(mk(new THREE.BoxGeometry(.05, h + .12, .05), W, c[0] * w, (h + .12) / 2, c[1] * w, 0, 0, 0, true)));
+    [.14, .62, 1.1, 1.56].forEach(y => { [[0, w, w * 2, .035], [0, -w, w * 2, .035]].forEach(b => g.add(mk(new THREE.BoxGeometry(b[2], .035, .035), W, 0, y, b[1]))); [w, -w].forEach(x => g.add(mk(new THREE.BoxGeometry(.035, .035, w * 2), W, x, y, 0))); });
+    for (let i = 0; i < 4; i++) { const p = mk(new THREE.PlaneGeometry(w * 2 - .04, h - .1), pm, Math.sin(i * Math.PI / 2) * (w - .01), .85, Math.cos(i * Math.PI / 2) * (w - .01), 0, i * Math.PI / 2, 0); p.castShadow = false; g.add(p); }
+    lampRig(g, { at: [0, .85, 0], aim: [.6, -2, .8], angle: 1.25, omni: true, glow: 3.2, emit(on) { pm.emissiveIntensity = on ? 1.1 : 0; } });
+  },
+  // Mushroom lamp: glowing dome on a slim stem
+  mushroom(g) {
+    const B = brass(.3), dm = glowShade(SKIN.shade);
+    g.add(mk(lathe([[0, 0], [.34, 0], [.36, .03], [.3, .06], [.07, .1], [.05, .9], [.09, .96], [0, .96]], 32), B, 0, 0, 0, 0, 0, 0, true));
+    const dome = mk(new THREE.SphereGeometry(.56, 40, 20, 0, Math.PI * 2, 0, Math.PI * .56), dm, 0, 1.02, 0, 0, 0, 0, true); dome.scale.y = .78; g.add(dome);
+    const under = mat(0xfbf4e4, .8, 0, { emissive: new THREE.Color(SKIN.lampColor), emissiveIntensity: 0 }); g.add(mk(new THREE.CircleGeometry(.5, 32), under, 0, .96, 0, Math.PI / 2, 0, 0));
+    lampRig(g, { at: [0, .9, 0], aim: [.5, -2, .7], angle: 1.25, omni: true, glow: 2.8, emit(on) { dm.emissiveIntensity = on ? .5 : 0; under.emissiveIntensity = on ? 1.1 : 0; } });
+  },
+  // Storm lantern
+  lantern(g) {
+    const F = brass(.4), gl = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, transparent: true, opacity: .16, envMapIntensity: 1, depthWrite: false });
+    g.add(mk(lathe([[0, 0], [.3, 0], [.32, .04], [.3, .2], [.2, .3], [.16, .34], [0, .34]], 28), F, 0, 0, 0, 0, 0, 0, true));
+    g.add(mk(lathe([[.15, .34], [.27, .55], [.27, .85], [.15, 1.06]], 28), gl)); g.add(mk(lathe([[.16, 1.06], [.22, 1.1], [.2, 1.18], [.1, 1.3], [.06, 1.42], [0, 1.42]], 24), F, 0, 0, 0, 0, 0, 0, true));
+    [-1, 1].forEach(s => { g.add(rod([s * .3, .2, 0], [s * .34, .7, 0], .014, F)); g.add(rod([s * .34, .7, 0], [s * .22, 1.14, 0], .014, F)); });
+    g.add(mk(new THREE.TorusGeometry(.34, .012, 6, 28, Math.PI), F, 0, 1.16, 0)); g.add(mk(new THREE.CylinderGeometry(.03, .03, .07, 8), F, .33, .26, 0, 0, 0, Math.PI / 2));
+    const bm = bulbMat(); const fl = mk(new THREE.SphereGeometry(.07, 12, 10), bm, 0, .62, 0); fl.scale.y = 1.9; g.add(fl);
+    lampRig(g, { at: [0, .66, 0], aim: [.5, -2, .7], angle: 1.25, omni: true, glow: 2.6, emit(on) { bulbOn(bm, on); } });
+  },
+  // Light tube on a slab base
+  tube(g) {
+    const M = brass(.3), bm = bulbMat();
+    g.add(mk(rbox(.6, .07, .34, .03, 2), mat(0x14151a, .35, .6), 0, .035, 0, 0, 0, 0, true));
+    g.add(mk(new THREE.CylinderGeometry(.055, .055, 1.7, 16), bm, 0, .98, 0)); [1.83, .13].forEach(y => g.add(mk(new THREE.SphereGeometry(.055, 12, 8), bm, 0, y, 0)));
+    [-.11, .11].forEach(x => g.add(rod([x, .07, 0], [x, 1.9, 0], .012, M))); g.add(rod([-.11, 1.9, 0], [.11, 1.9, 0], .012, M));
+    lampRig(g, { at: [0, 1.0, 0], aim: [.6, -2, .9], angle: 1.25, omni: true, glow: 3.6, emit(on) { bulbOn(bm, on); } });
+  },
+  // Glass orb on a low base
+  orb(g) {
+    const om = new THREE.MeshPhysicalMaterial({ color: 0xf4efe6, roughness: .3, transparent: true, opacity: .9, envMapIntensity: .6, emissive: col(SKIN.lampColor), emissiveIntensity: 0 });
+    g.add(mk(lathe([[0, 0], [.26, 0], [.28, .03], [.26, .12], [.2, .16], [0, .16]], 28), brass(.3), 0, 0, 0, 0, 0, 0, true));
+    g.add(mk(new THREE.SphereGeometry(.46, 40, 28), om, 0, .58, 0));
+    lampRig(g, { at: [0, .58, 0], aim: [.5, -2, .7], angle: 1.25, omni: true, glow: 3.4, emit(on) { om.emissiveIntensity = on ? 1.0 : 0; } });
+  },
+};
+export function makeLamp() { const g = new THREE.Group(); (LAMPS[SKIN.lamp] || LAMPS.gooseneck)(g); return g; }
 
 // ------------------------------------------------------------
 // Turntable — walnut plinth, alloy platter, S-arm
@@ -283,40 +355,103 @@ function leafGeo(len, wid, bend, fold, tipPow) {
   return g;
 }
 
+function pot(g, sc, m, low) {
+  const R = .27 * sc, Hh = (low ? .26 : .44) * sc;
+  g.add(mk(lathe([[0, 0], [R * 1.12, 0], [R * 1.2, .02 * sc], [R * 1.22, .045 * sc], [R * 1.05, .05 * sc], [0, .035 * sc]], 36), m, 0, 0, 0, 0, 0, 0, true));
+  g.add(mk(lathe([[0, .03 * sc], [R * .74, .03 * sc], [R * .8, .06 * sc], [R * .97, Hh * .9], [R * 1.02, Hh * .92], [R * 1.03, Hh], [R * .93, Hh], [R * .9, Hh * .86], [0, Hh * .86]], 36), m, 0, 0, 0, 0, 0, 0, true));
+  g.add(mk(new THREE.CircleGeometry(R * .9, 28), mat(0x241a12, 1, 0), 0, Hh * .87, 0, -Math.PI / 2, 0, 0));
+  return { R, top: Hh * .86 };
+}
+const GREENS = [0x3f6b3a, 0x4f7f45, 0x345c33, 0x5c8c4e, 0x2f5530];
+function leafM(i, ro) { return mat(GREENS[i % GREENS.length], ro || .5, 0, { side: THREE.DoubleSide, envMapIntensity: .3 }); }
+function leafAt(g, geo, m, x, y, z, tilt, az) { const lf = new THREE.Mesh(geo, m); lf.castShadow = true; lf.receiveShadow = true; const piv = new THREE.Group(); piv.rotation.order = 'YXZ'; piv.position.set(x, y, z); piv.rotation.set(tilt, az, 0); piv.add(lf); g.add(piv); return piv; }
+const PLANTS = {
+  leafy(g, sc) { const p = pot(g, sc, mat(SKIN.pot, .78, 0)); for (let i = 0; i < 13; i++) { const t = i / 12, az = i * 2.39996; leafAt(g, leafGeo((.5 + t * .52) * sc, (.2 + t * .1) * sc, .5 + t, .22, .7), leafM(i), Math.sin(az) * p.R * .22 * t, p.top, Math.cos(az) * p.R * .22 * t, .12 + t * .78, az); } },
+  snake(g, sc) { const p = pot(g, sc, mat(0xb8623a, .86, 0)); for (let i = 0; i < 8; i++) { const t = i / 7, az = i * 2.39996 + .3; leafAt(g, leafGeo((1.15 - t * .5) * sc, (.15 - t * .03) * sc, .12 + t * .2, .3, .5), leafM(i, .62), Math.sin(az) * p.R * .22 * t, p.top, Math.cos(az) * p.R * .22 * t, .04 + t * .32, az); } },
+  fern(g, sc) { const p = pot(g, sc, mat(SKIN.pot, .78, 0)); for (let i = 0; i < 22; i++) { const t = (i % 11) / 10, az = i * 2.39996; leafAt(g, leafGeo((.7 + t * .5) * sc, .11 * sc, 1.3 + t * .9, .1, .45), leafM(i, .6), 0, p.top, 0, .25 + t * .75, az); } },
+  monstera(g, sc) {
+    const p = pot(g, sc, mat(SKIN.pot, .78, 0)), sm = mat(0x3a5a34, .8, 0);
+    for (let i = 0; i < 6; i++) { const az = i * 2.2, len = (.55 + (i % 3) * .22) * sc, tilt = .3 + (i % 3) * .22, piv = new THREE.Group(); piv.rotation.order = 'YXZ'; piv.position.y = p.top; piv.rotation.set(tilt, az, 0);
+      piv.add(mk(new THREE.CylinderGeometry(.012 * sc, .018 * sc, len, 6), sm, 0, len / 2, 0, 0, 0, 0, true));
+      const lf = new THREE.Mesh(leafGeo(.52 * sc, .46 * sc, .9, .12, .42), leafM(i, .45)); lf.castShadow = true; lf.position.y = len - .04; lf.rotation.x = .9; piv.add(lf); g.add(piv); }
+  },
+  succulent(g, sc) {             // rosette of fleshy leaves in a low bowl
+    const p = pot(g, sc * 1.1, mat(SKIN.pot, .78, 0), true), ms = [mat(0x86ab92, .55, 0), mat(0xa3c2a8, .55, 0), mat(0x7a9c88, .55, 0)];
+    for (let ring = 0; ring < 4; ring++) { const n = 4 + ring * 2, len = (.09 + ring * .045) * sc; for (let i = 0; i < n; i++) { const az = i / n * 6.283 + ring * .6, tilt = .25 + ring * .36;
+      const lf = mk(new THREE.SphereGeometry(1, 12, 8), ms[(i + ring) % 3], 0, len * .9, 0, 0, 0, 0, true); lf.scale.set(len * .5, len, len * .22);
+      const piv = new THREE.Group(); piv.rotation.order = 'YXZ'; piv.position.y = p.top + .02; piv.rotation.set(tilt, az, 0); piv.add(lf); g.add(piv); } }
+  },
+  cactus(g, sc) {
+    const p = pot(g, sc, mat(SKIN.pot === 0xe4dccd ? 0xb8623a : SKIN.pot, .82, 0), true), cm = mat(0x4f7f58, .7, 0), sp = mat(0xf2ecd8, .8, 0);
+    const body = (x, y, r, h) => { const geo = new THREE.SphereGeometry(r, 24, 18), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), k = 1 + Math.cos(a * 9) * .06; q.setXYZ(i, q.getX(i) * k, q.getY(i) * h, q.getZ(i) * k); } geo.computeVertexNormals(); g.add(mk(geo, cm, x, y, 0, 0, 0, 0, true));
+      for (let i = 0; i < 9; i++) for (let k2 = -2; k2 <= 2; k2++) { const a = i / 9 * 6.283, yy = k2 * r * h * .34, rr = r * 1.06 * Math.sqrt(Math.max(.05, 1 - (yy / (r * h)) * (yy / (r * h)))); g.add(mk(new THREE.SphereGeometry(.012 * sc, 5, 4), sp, x + Math.cos(a) * rr, y + yy, Math.sin(a) * rr)); } };
+    body(0, p.top + .3 * sc, .2 * sc, 1.7); body(.2 * sc, p.top + .22 * sc, .1 * sc, 1.5); g.add(mk(new THREE.SphereGeometry(.05 * sc, 10, 8), mat(0xe87a8a, .7, 0), 0, p.top + .66 * sc, 0));
+  },
+  bamboo(g, sc) {
+    g.add(mk(lathe([[0, 0], [.16, 0], [.2, .04], [.2, .5], [.17, .52], [.17, .06], [0, .06]], 24), glaze(SKIN.pot, .35, { side: THREE.DoubleSide }), 0, 0, 0, 0, 0, 0, true));
+    const bm = mat(0x7fa14a, .5, 0), nm = mat(0x5a7a34, .6, 0);
+    [[-.06, .02, 1.5], [.05, -.03, 1.15], [.02, .07, .85]].forEach((s2, si) => { const h = s2[2] * sc; g.add(mk(new THREE.CylinderGeometry(.03, .034, h, 10), bm, s2[0], h / 2 + .05, s2[1], 0, 0, 0, true)); for (let k2 = 1; k2 < 5; k2++) g.add(mk(new THREE.TorusGeometry(.033, .006, 5, 12), nm, s2[0], .05 + h * k2 / 5, s2[1], Math.PI / 2, 0, 0));
+      for (let l = 0; l < 4; l++) leafAt(g, leafGeo(.34 * sc, .06 * sc, .8, .2, .5), leafM(l + si), s2[0], .05 + h - l * .12, s2[1], .9 + l * .1, l * 1.8 + si); });
+  },
+  flower(g, sc) {                 // bud vase with a few stems
+    g.add(mk(lathe([[0, 0], [.12, 0], [.17, .1], [.17, .26], [.07, .42], [.06, .56], [.08, .58]], 24), glaze(SKIN.accent, .3, { side: THREE.DoubleSide }), 0, 0, 0, 0, 0, 0, true));
+    const sm = mat(0x4a6a3a, .8, 0), pc = [0xf2c8b8, 0xf6e6c8, 0xe89a8a];
+    for (let i = 0; i < 5; i++) { const a = i * 1.26, len = (.6 + (i % 3) * .16) * sc, lean = .12 + (i % 2) * .14, top = [Math.sin(a) * lean * len * 1.6, .5 + len, Math.cos(a) * lean * len * 1.6]; g.add(rod([0, .5, 0], top, .008, sm));
+      const fl = new THREE.Group(); fl.position.set(top[0], top[1], top[2]); for (let k2 = 0; k2 < 6; k2++) { const pt = mk(new THREE.SphereGeometry(.055 * sc, 8, 6), mat(pc[i % 3], .7, 0), Math.cos(k2 * 1.05) * .045, .02, Math.sin(k2 * 1.05) * .045, 0, 0, 0, true); pt.scale.y = 1.3; fl.add(pt); } fl.add(mk(new THREE.SphereGeometry(.03, 8, 6), mat(0xe8b23a, .7, 0), 0, .06, 0)); g.add(fl);
+      if (i % 2) leafAt(g, leafGeo(.26 * sc, .07 * sc, .7, .2, .5), leafM(i), top[0] * .5, .5 + len * .5, top[2] * .5, 1.1, a); }
+  },
+  terrarium(g, sc) {              // sealed glass dome with moss and a seedling
+    const gm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .03, transparent: true, opacity: .2, envMapIntensity: 1.2, depthWrite: false });
+    g.add(mk(new THREE.CylinderGeometry(.34, .36, .1, 32), brass(.35), 0, .05, 0, 0, 0, 0, true)); g.add(mk(new THREE.CylinderGeometry(.3, .3, .08, 28), mat(0x2a2018, 1, 0), 0, .13, 0));
+    const moss = mk(new THREE.SphereGeometry(.29, 20, 10, 0, 6.283, 0, 1.2), mat(0x5a8a48, .95, 0), 0, .1, 0); moss.scale.y = .45; g.add(moss);
+    for (let i = 0; i < 6; i++) leafAt(g, leafGeo((.26 + (i % 3) * .08) * sc, .09 * sc, .9, .25, .6), leafM(i), 0, .2, 0, .2 + (i % 3) * .3, i * 1.05);
+    const dome = mk(lathe([[.32, .1], [.32, .5], [.26, .72], [.12, .86], [0, .9]], 32), gm); dome.renderOrder = 3; g.add(dome); g.add(mk(new THREE.SphereGeometry(.04, 10, 8), brass(), 0, .93, 0));
+  },
+  shroom(g, sc) {                 // luminous mushrooms
+    const p = pot(g, sc * 1.1, mat(SKIN.pot, .8, 0), true);
+    [[0, 0, .5, .2], [.13, .05, .34, .14], [-.12, .08, .28, .12], [.02, -.13, .22, .1], [-.08, -.1, .16, .08]].forEach((m, i) => { const h = m[2] * sc; g.add(mk(new THREE.CylinderGeometry(.022 * sc, .034 * sc, h, 8), mat(0xe8e0f4, .7, 0), m[0], p.top + h / 2, m[1], 0, 0, m[0] * .5, true));
+      const cap = mk(new THREE.SphereGeometry(m[3] * sc, 18, 10, 0, 6.283, 0, Math.PI * .55), new THREE.MeshStandardMaterial({ color: col(i % 2 ? 0x8a6cff : 0x5fd8c8), roughness: .4, emissive: col(i % 2 ? 0x8a6cff : 0x5fd8c8), emissiveIntensity: .7 }), m[0] + m[0] * .5 * h * .4, p.top + h - .01, m[1], 0, 0, 0, true); cap.scale.y = .7; g.add(cap); });
+    const gl = makeGlow(0x7fa0ff, 1.6, .3); gl.position.y = p.top + .4 * sc; g.add(gl);
+  },
+};
 export function makePlant(sc, kind) {
   sc = sc || 1; const g = new THREE.Group();
-  const leafy = kind !== 'snake';
-  // Pot + saucer
-  const potM = leafy ? mat(SKIN.pot, .78, 0) : mat(0xb8623a, .86, 0);
-  const R = .27 * sc, Hh = .44 * sc;
-  g.add(mk(lathe([[0, 0], [R * 1.12, 0], [R * 1.2, .02 * sc], [R * 1.22, .045 * sc], [R * 1.05, .05 * sc], [0, .035 * sc]], 36), potM, 0, 0, 0, 0, 0, 0, true));
-  g.add(mk(lathe([[0, .03 * sc], [R * .74, .03 * sc], [R * .8, .06 * sc], [R * .97, Hh * .9], [R * 1.02, Hh * .92], [R * 1.03, Hh], [R * .93, Hh], [R * .9, Hh * .86], [0, Hh * .86]], 36), potM, 0, 0, 0, 0, 0, 0, true));
-  g.add(mk(new THREE.CircleGeometry(R * .9, 28), mat(0x241a12, 1, 0), 0, Hh * .87, 0, -Math.PI / 2, 0, 0));
-  const greens = [0x3f6b3a, 0x4f7f45, 0x345c33, 0x5c8c4e, 0x2f5530];
-  const N = leafy ? 13 : 8;
-  for (let i = 0; i < N; i++) {
-    const t = i / (N - 1), az = i * 2.39996 + (leafy ? 0 : .3);
-    let len, wid, bend, tilt, fold, geo;
-    if (leafy) {
-      len = (.5 + t * .52) * sc; wid = (.2 + t * .1) * sc; bend = .5 + t * 1.0; tilt = .12 + t * .78; fold = .22;
-      geo = leafGeo(len, wid, bend, fold, .7);
-    } else {
-      len = (1.15 - t * .5) * sc; wid = (.15 - t * .03) * sc; bend = .12 + t * .2; tilt = .04 + t * .32; fold = .3;
-      geo = leafGeo(len, wid, bend, fold, .5);
-    }
-    const lm = mat(greens[i % greens.length], leafy ? .5 : .62, 0, { side: THREE.DoubleSide, envMapIntensity: .3 });
-    const lf = new THREE.Mesh(geo, lm); lf.castShadow = true; lf.receiveShadow = true;
-    const piv = new THREE.Group(); piv.rotation.order = 'YXZ';
-    piv.position.set(Math.sin(az) * R * .22 * t, Hh * .86, Math.cos(az) * R * .22 * t);
-    piv.rotation.set(tilt, az, 0); piv.add(lf); g.add(piv);
-  }
-  return g;
+  const k = kind === 'snake' ? (SKIN.plant2 || 'snake') : (SKIN.plant || 'leafy');
+  (PLANTS[k] || PLANTS.leafy)(g, sc); return g;
 }
 
 // ------------------------------------------------------------
 // Coffee — stoneware mug and saucer, latte art, steam
 // ------------------------------------------------------------
+function addSteam(g, y) {
+  const steamGroup = new THREE.Group(); steamGroup.position.set(0, y, 0); const steamWisps = [];
+  for (let wi = 0; wi < 6; wi++) { const pts = []; for (let k = 0; k <= 8; k++) pts.push(new THREE.Vector3(0, k * .06, 0));
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false }));
+    line.position.set((Math.random() - .5) * .12, 0, (Math.random() - .5) * .12); steamGroup.add(line); steamWisps.push({ line, phase: Math.random() * 6.28, speed: .003 + Math.random() * .004, age: Math.random() }); }
+  g.add(steamGroup); g.userData.steamGroup = steamGroup; g.userData.steamWisps = steamWisps;
+}
+// Other drinking vessels: [outer profile…], liquid radius/height/colour, handle, saucer
+const CUPS = {
+  yunomi:  { prof: [[0, 0], [.13, 0], [.15, .02], [.19, .12], [.2, .34], [.185, .34], [.175, .12], [.13, .04], [0, .04]], lr: .178, ly: .3, liquid: 0x8a9a3a, mat: () => mat(SKIN.ceramic, .75, 0) },
+  enamel:  { prof: [[0, 0], [.2, 0], [.21, .02], [.21, .36], [.225, .38], [.2, .38], [.195, .03], [0, .03]], lr: .19, ly: .33, liquid: 0x2a160c, handle: true, mat: () => glaze(SKIN.accent, .3), rim: 0x1a1a1c },
+  tumbler: { prof: [[0, 0], [.15, 0], [.17, .03], [.2, .5], [.2, .54], [.18, .54], [.16, .05], [0, .05]], lr: .175, ly: .5, liquid: 0x1a120c, mat: () => brass(.35), band: true },
+  china:   { prof: [[0, 0], [.1, 0], [.11, .03], [.16, .07], [.23, .22], [.25, .3], [.235, .3], [.215, .22], [.15, .09], [0, .06]], lr: .225, ly: .27, liquid: 0x8a3a14, handle: true, saucer: true, mat: () => glaze(SKIN.ceramic, .22), rim: 'metal' },
+  goblet:  { prof: [[0, 0], [.16, 0], [.17, .02], [.05, .06], [.035, .26], [.06, .3], [.2, .44], [.21, .62], [.19, .62], [.18, .46], [.04, .33], [0, .33]], lr: .185, ly: .58, liquid: 0x5a1a3a, mat: () => brass(.4) },
+};
+function makeCupVariant(v) {
+  const g = new THREE.Group(), M = v.mat();
+  if (v.saucer) g.add(mk(lathe([[0, 0], [.2, 0], [.24, .012], [.4, .05], [.42, .062], [.41, .072], [.23, .036], [.15, .03], [0, .03]], 48), M, 0, 0, 0, 0, 0, 0, true));
+  const y0 = v.saucer ? .03 : 0, body = new THREE.Group(); body.position.y = y0; g.add(body);
+  body.add(mk(lathe(v.prof, 40), M, 0, 0, 0, 0, 0, 0, true));
+  body.add(mk(new THREE.CircleGeometry(v.lr, 28), mat(v.liquid, .12, 0, { envMapIntensity: .5 }), 0, v.ly, 0, -Math.PI / 2, 0, 0));
+  const top = v.prof.reduce((m, p) => Math.max(m, p[1]), 0), rr = v.prof.reduce((m, p) => p[1] === top ? Math.max(m, p[0]) : m, 0);
+  if (v.rim) body.add(mk(new THREE.TorusGeometry(rr - .006, .008, 6, 40), v.rim === 'metal' ? brass(.3) : mat(v.rim, .4, 0), 0, top, 0, Math.PI / 2, 0, 0));
+  if (v.band) body.add(mk(new THREE.CylinderGeometry(.196, .186, .16, 28, 1, true), mat(0x1c1c22, .8, 0), 0, .3, 0));
+  if (v.handle) { const hc = new THREE.CatmullRomCurve3([new THREE.Vector3(rr - .03, top - .06, 0), new THREE.Vector3(rr + .1, top - .05, 0), new THREE.Vector3(rr + .13, top - .16, 0), new THREE.Vector3(rr + .05, top - .26, 0), new THREE.Vector3(rr - .06, top - .25, 0)]); body.add(mk(new THREE.TubeGeometry(hc, 20, .02, 8), M, 0, 0, 0, 0, 0, 0, true)); }
+  addSteam(g, y0 + v.ly + .02); return g;
+}
 export function makeCup() {
+  if (CUPS[SKIN.cup]) return makeCupVariant(CUPS[SKIN.cup]);
   const g = new THREE.Group(), CM = glaze(SKIN.ceramic, .3);
   g.add(mk(lathe([[0, 0], [.2, 0], [.24, .012], [.4, .05], [.42, .062], [.41, .072], [.23, .036], [.15, .03], [0, .03]], 48), CM, 0, 0, 0, 0, 0, 0, true));
   const y0 = .03;
