@@ -2,12 +2,12 @@
 // MAIN — entry point, loading screen, animation loop
 // ============================================================
 /* global THREE */
-import { renderer, scene, camera, onResize, tickCamTween, tickLights, tickRain, tickDust, setMood, bgTex } from './scene.js';
+import { renderer, scene, camera, onResize, tickCamTween, tickLights, tickRain, tickDust, setMood, setRoom, bgTex } from './scene.js';
 import { drawBg, setCurBg, curBg } from './backgrounds.js';
 import { placed, placeItem, DEFAULT_ITEMS, loadState, saveState } from './items-registry.js';
 import { rOn } from './audio.js';
 import { buildShelf, buildBgPanel, bindToolbar } from './ui.js';
-import { AUTO_ENABLE } from './config.js';
+import { AUTO_ENABLE, CANDLE_IDS } from './config.js';
 import { setOnItemClick } from './drag.js';
 
 // --- Pomodoro focus timer (3D desk object) ---
@@ -190,16 +190,17 @@ function animate(now) {
   elapsed += dt;
 
   // Candle flicker — two layered sines plus a little noise, eased so it never strobes
-  ['candle1', 'candle2'].forEach((id, ix) => {
+  CANDLE_IDS.forEach((id, ix) => {
     if (!placed[id]) return;
     const u = placed[id].g.userData;
     if (u.lit) {
-      const target = .85 + Math.sin(elapsed * 9.1 + ix * 2.3) * .09 + Math.sin(elapsed * 23.7 + ix) * .05 + (Math.random() - .5) * .08;
+      const target = (.85 + Math.sin(elapsed * 9.1 + ix * 2.3) * .09 + Math.sin(elapsed * 23.7 + ix) * .05 + (Math.random() - .5) * .08) * (u.power || 1);
       u.cl.intensity += (target - u.cl.intensity) * Math.min(1, dt * 18);
-      if (u.fg) {
-        u.fg.rotation.z = Math.sin(elapsed * 6.6 + ix) * .07; u.fg.rotation.x = Math.cos(elapsed * 4.8 + ix * .7) * .05;
-        u.fg.scale.y = 1 + Math.sin(elapsed * 12.3 + ix * 1.7) * .06;
-      }
+      (u.flames || []).forEach((f, fi) => {
+        const k = ix * 1.7 + fi * 2.9;
+        f.rotation.z = Math.sin(elapsed * 6.6 + k) * .07; f.rotation.x = Math.cos(elapsed * 4.8 + k * .7) * .05;
+        f.scale.y = 1 + Math.sin(elapsed * 12.3 + k) * .06;
+      });
     }
   });
 
@@ -278,6 +279,7 @@ const saved = loadState();
 if (saved && saved.items && Object.keys(saved.items).length > 0) {
   Object.keys(saved.items).forEach(id => placeItem(id, saved.items[id]));
   if (saved.bg) setCurBg(saved.bg);
+  if (saved.room) setRoom(saved.room, true);
 } else {
   DEFAULT_ITEMS.forEach(id => placeItem(id));
 }

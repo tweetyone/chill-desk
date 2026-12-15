@@ -2,7 +2,7 @@
 // THREE.JS SCENE — renderer, camera, room geometry, lighting
 // ============================================================
 /* global THREE */
-import { CAMERA, BRIGHTNESS_DEFAULT, MOODS, DEFAULT_BG, DESK } from './config.js';
+import { CAMERA, BRIGHTNESS_DEFAULT, MOODS, DEFAULT_BG, DESK, ROOM_THEMES, DEFAULT_ROOM } from './config.js';
 import { woodTextures, plasterTexture, rugTexture, makeGlow, setMaxAnisotropy } from './textures.js';
 
 let W = innerWidth, H = innerHeight;
@@ -92,7 +92,7 @@ const WIN_CX = (WIN_X0 + WIN_X1) / 2, WIN_CY = (WIN_Y0 + WIN_Y1) / 2;
 const WIN_W = WIN_X1 - WIN_X0, WIN_H = WIN_Y1 - WIN_Y0;
 const WALL_T = .34; // wall thickness — gives the window a real reveal
 
-const plaster = plasterTexture(0xcbbfae, 3);
+const plaster = plasterTexture(0xf6f6f6, 3);   // neutral: the wall colour comes from the room theme
 const wallMat = new THREE.MeshStandardMaterial({ map: plaster, roughness: .94, metalness: 0, envMapIntensity: .035 });
 const sidePl = plaster.clone(); sidePl.needsUpdate = true;
 const wallMat2 = new THREE.MeshStandardMaterial({ map: sidePl, roughness: .94, metalness: 0, envMapIntensity: .035, color: col(0xf0ece6) });
@@ -129,7 +129,7 @@ const backGeo = new THREE.ShapeGeometry(wallShape);
 const backWall = new THREE.Mesh(backGeo, wallMat);
 backWall.position.z = BACK_Z; backWall.receiveShadow = true; backWall.castShadow = true; scene.add(backWall);
 // Reveal (the inside faces of the opening)
-const revealMat = mat(0xc9bdaa, .92, 0, { envMapIntensity: .06 });
+const revealMat = mat(0xf0f0f0, .92, 0, { envMapIntensity: .06 });
 // (thick enough to stop light sneaking between the sash and the wall)
 [[WIN_W + .5, .25, WIN_CX, WIN_Y1 + .125], [WIN_W + .5, .25, WIN_CX, WIN_Y0 - .125], [.25, WIN_H, WIN_X0 - .125, WIN_CY], [.25, WIN_H, WIN_X1 + .125, WIN_CY]].forEach(r => {
   const rv = mk(new THREE.BoxGeometry(r[0], r[1], WALL_T), revealMat, r[2], r[3], BACK_Z - WALL_T / 2 - .002, 0, 0, 0, true);
@@ -183,6 +183,7 @@ scene.add(mk(new THREE.BoxGeometry(ROOM_W, .32, .06), trimMat, 0, FLOOR_Y + .16,
 
 // --- Linen curtains on a brass rod ---
 const brassMat = mat(0xb08d4a, .32, 1, { envMapIntensity: 1 });
+const curtainMat = mat(0xffffff, .98, 0, { side: THREE.DoubleSide, envMapIntensity: .04 });
 (function () {
   const rodY = WIN_Y1 + .62, rodZ = BACK_Z + .3;
   const rod = mk(new THREE.CylinderGeometry(.035, .035, WIN_W + 3.6, 12), brassMat, WIN_CX, rodY, rodZ, 0, 0, Math.PI / 2, true);
@@ -191,7 +192,7 @@ const brassMat = mat(0xb08d4a, .32, 1, { envMapIntensity: 1 });
     scene.add(mk(new THREE.SphereGeometry(.07, 16, 12), brassMat, WIN_CX + s * (WIN_W / 2 + 1.8), rodY, rodZ));
     scene.add(mk(new THREE.CylinderGeometry(.02, .02, .3, 8), brassMat, WIN_CX + s * (WIN_W / 2 + 1.55), rodY, rodZ - .15, Math.PI / 2, 0, 0));
   });
-  const linen = mat(0xe9e0cf, .98, 0, { side: THREE.DoubleSide, envMapIntensity: .04 });
+  const linen = curtainMat;
   const cw = 1.5, ch = rodY - (WIN_Y0 - 1.9);
   [-1, 1].forEach(s => {
     const g = new THREE.PlaneGeometry(cw, ch, 40, 12);
@@ -256,7 +257,22 @@ const pendantX = 6.15, pendantZ = -.9;
 const lanternY = 5.95, lanternR = .78;
 scene.add(mk(new THREE.CylinderGeometry(.14, .14, .04, 20), brassMat, pendantX, CEIL_Y - .02, pendantZ));
 scene.add(mk(new THREE.CylinderGeometry(.008, .008, CEIL_Y - lanternY - lanternR * .78, 6), mat(0x1c1a17, .8, 0), pendantX, (CEIL_Y + lanternY + lanternR * .78) / 2, pendantZ));
-const paperMat = mat(0xfaf3e3, .96, 0, { side: THREE.DoubleSide, transparent: true, opacity: .94, emissive: new THREE.Color(0xffdca8), emissiveIntensity: 0, envMapIntensity: .05 });
+// Paper shade lit from inside: brightest where you look straight through to the bulb,
+// falling off toward the silhouette, with the bamboo ribs showing as darker lines.
+const paperGlowTex = (function () {
+  const cv = document.createElement('canvas'); cv.width = 8; cv.height = 256;
+  const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#8a7a66'); g.addColorStop(.3, '#e8dccb'); g.addColorStop(.58, '#ffffff'); g.addColorStop(.85, '#e0d2be'); g.addColorStop(1, '#9a8a74');
+  c.fillStyle = g; c.fillRect(0, 0, 8, 256);
+  c.fillStyle = 'rgba(70,45,20,.3)';
+  for (let i = 1; i < 17; i++) c.fillRect(0, Math.round(i * 256 / 17) - 1, 8, 2);
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t;
+})();
+const paperMat = mat(0xfaf3e3, .96, 0, { side: THREE.DoubleSide, transparent: true, opacity: .94, emissive: new THREE.Color(0xffc480), emissiveMap: paperGlowTex, emissiveIntensity: 0, envMapIntensity: .05 });
+paperMat.onBeforeCompile = function (sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+    '#include <emissivemap_fragment>\n  float lanternFacing = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) );\n  totalEmissiveRadiance *= mix( 0.22, 2.6, pow( lanternFacing, 1.7 ) );');
+};
 (function () {
   // Slightly squashed globe with horizontal bamboo ribs pressed into the paper
   const geo = new THREE.SphereGeometry(lanternR, 48, 40);
@@ -326,6 +342,18 @@ scene.add(winLight);
 const winGlow = new THREE.PointLight(0xffffff, .3, 9, 2);
 winGlow.position.set(WIN_CX, WIN_CY, BACK_Z + 1.2); scene.add(winGlow);
 
+// --- Room themes: repaint walls and tint the soft furnishings / wood ---
+const themed = [[wallMat, 'wall'], [wallMat2, 'wall'], [revealMat, 'wall'], [curtainMat, 'curtain'], [rug.material, 'rug'],
+  [topMat, 'desk'], [underMat, 'desk'], [legMat, 'desk'], [drawer.material, 'desk'], [floorMat, 'floor']]
+  .map(e => ({ m: e[0], key: e[1], base: e[0].color.clone(), target: e[0].color.clone() }));
+export let curRoom = '';
+export function setRoom(id, instant) {
+  const th = ROOM_THEMES.find(r => r.id === id) || ROOM_THEMES.find(r => r.id === DEFAULT_ROOM);
+  curRoom = th.id;
+  themed.forEach(e => { e.target.copy(e.base).multiply(col(th[e.key])); if (instant) e.m.color.copy(e.target); });
+}
+setRoom(DEFAULT_ROOM, true);
+
 // --- Mood: every background brings its own daylight / moonlight ---
 const mood = { win: new THREE.Color(), sky: new THREE.Color(), ground: new THREE.Color(), winI: 0, hemiI: 0, fillI: 0, exp: 1 };
 const moodT = { win: new THREE.Color(), sky: new THREE.Color(), ground: new THREE.Color(), winI: 0, hemiI: 0, fillI: 0, exp: 1 };
@@ -344,6 +372,8 @@ applyBr(BRIGHTNESS_DEFAULT);
 
 export function tickLights(dt) {
   const k = 1 - Math.exp(-dt * 2.2);
+  const kr = 1 - Math.exp(-dt * 3.5);
+  themed.forEach(e => e.m.color.lerp(e.target, kr));
   mood.win.lerp(moodT.win, k); mood.sky.lerp(moodT.sky, k); mood.ground.lerp(moodT.ground, k);
   ['winI', 'hemiI', 'fillI', 'exp'].forEach(p => { mood[p] += (moodT[p] - mood[p]) * k; });
   const amb = .6 + brF * .4;
@@ -355,8 +385,8 @@ export function tickLights(dt) {
   // Lantern eases on/off
   ceilK += ((ceilOn ? 1 : 0) - ceilK) * (1 - Math.exp(-dt * 6));
   ceilLight.intensity = 1.5 * ceilK;
-  paperMat.emissiveIntensity = .62 * ceilK;
-  lanternGlow.material.opacity = .3 * ceilK;
+  paperMat.emissiveIntensity = 1.15 * ceilK;
+  lanternGlow.material.opacity = .36 * ceilK;
   lanternGlow.visible = ceilK > .01;
 }
 

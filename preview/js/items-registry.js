@@ -3,7 +3,7 @@
 // ============================================================
 /* global THREE */
 import { scene, SURF } from './scene.js';
-import { makeLamp, makePlayer, makeCandle, makePlant, makeCup, makeNotebook, makeClock, makeBooks, makeGlasses, makeTeapot, makeDigitalClock, make9Cat, makePomodoro, setOnGLBReady } from './items.js';
+import { makeJarCandle, makeTealights, makeTaper, makePillarTrio, makeLamp, makePlayer, makeCandle, makePlant, makeCup, makeNotebook, makeClock, makeBooks, makeGlasses, makeTeapot, makeDigitalClock, make9Cat, makePomodoro, setOnGLBReady } from './items.js';
 import { ITEM_POSITIONS, DEFAULT_ITEMS, DESK_BOUNDS, LAYOUT_VERSION, OLD_DESK_BOUNDS } from './config.js';
 
 function pos(id) {
@@ -20,6 +20,10 @@ const ITEM_META = [
   { id: 'dclock',   icon: '🕐', name: 'Digital Clock',  desc: 'LED digital clock',          f: makeDigitalClock },
   { id: 'candle1',  icon: '🕯', name: 'Candle A',       desc: 'Tall white candle',          f: () => makeCandle(.72) },
   { id: 'candle2',  icon: '🕯', name: 'Candle B',       desc: 'Short cream candle',         f: () => makeCandle(.52) },
+  { id: 'candle3',  icon: '🕯', name: 'Jar Candle',     desc: 'Scented candle in amber glass', f: makeJarCandle },
+  { id: 'candle4',  icon: '🕯', name: 'Tea Lights',     desc: 'Three tea lights on an oak tray', f: makeTealights },
+  { id: 'candle5',  icon: '🕯', name: 'Taper Candle',   desc: 'Slim taper in a brass candlestick', f: makeTaper },
+  { id: 'candle6',  icon: '🕯', name: 'Pillar Trio',    desc: 'Three pillars on a stoneware plate', f: makePillarTrio },
   { id: 'player',   icon: '🎵', name: 'Vinyl Player',   desc: 'Retro vinyl record player',  f: makePlayer },
   { id: 'clock',    icon: '⏰', name: 'Clock',          desc: 'Brass desk clock',           f: makeClock },
   { id: 'plant2',   icon: '🌿', name: 'Plant B',        desc: 'Snake plant in terracotta',          f: () => makePlant(.85, 'snake') },

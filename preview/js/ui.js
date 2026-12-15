@@ -4,7 +4,8 @@
 import { DEFS, placed, placeItem, removeItem, saveState, DEFAULT_ITEMS } from './items-registry.js';
 import { BG_LIST, curBg, setCurBg } from './backgrounds.js';
 import { t, tItem, tBg, toggleLang, getLang } from './i18n.js';
-import { applyBr, setCeiling } from './scene.js';
+import { applyBr, setCeiling, setRoom, curRoom } from './scene.js';
+import { ROOM_THEMES, CANDLE_IDS } from './config.js';
 import { icon, hydrateIcons, ITEM_ICONS } from './icons.js';
 
 hydrateIcons();
@@ -122,7 +123,17 @@ export function buildShelf() {
 }
 
 // --- Background panel ---
+function markRoom() { document.querySelectorAll('.room-sw').forEach(b => { const on = b.dataset.room === curRoom; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
 export function buildBgPanel() {
+  const rl = $('room-list');
+  ROOM_THEMES.forEach(r => {
+    const b = document.createElement('button'); b.className = 'room-sw'; b.dataset.room = r.id;
+    b.style.background = '#' + r.wall.toString(16).padStart(6, '0');
+    b.title = getLang() === 'zh' ? r.zh : r.en; b.setAttribute('aria-label', r.en);
+    b.addEventListener('click', () => { setRoom(r.id); markRoom(); saveState({ room: r.id }); });
+    rl.appendChild(b);
+  });
+  markRoom();
   const bl = $('bg-list');
   BG_LIST.forEach(b => {
     const row = document.createElement('div');
@@ -156,6 +167,29 @@ export function bindToolbar() {
   });
   $('panel-overlay').addEventListener('click', closePanels);
 
+  // --- Shuffle: a random room — wall colour, view outside and lighting all at once ---
+  let toastTimer = null;
+  function toast(text) {
+    const el = $('toast'); el.textContent = text; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  function setSwitch(id, on) { const el = $(id); if (el.classList.contains('on') !== on) el.click(); }
+  $('b-shuffle').addEventListener('click', function () {
+    const room = pick(ROOM_THEMES.filter(r => r.id !== curRoom));
+    setRoom(room.id); markRoom();
+    const rows = Array.from(document.querySelectorAll('.bgo')).filter(r => !r.classList.contains('on'));
+    if (rows.length) pick(rows).click();          // goes through the normal background handler (selection + save)
+    let lamp = Math.random() < .7, candle = Math.random() < .6;
+    const ceil = Math.random() < .35;
+    if (!lamp && !candle && !ceil) lamp = true;    // never leave the room with every light off
+    setSwitch('b-lamp', lamp); setSwitch('b-candle', candle); setSwitch('b-ceil', ceil);
+    saveState({ room: room.id });
+    const nm = document.querySelector('.bgo.on .bgo-nm');
+    toast((getLang() === 'zh' ? room.zh : room.en) + ' · ' + (nm ? nm.textContent : ''));
+    this.classList.remove('spin'); void this.offsetWidth; this.classList.add('spin');
+  });
+
   // Edit mode — single toggle button
   $('b-edit').addEventListener('click', function () {
     const entering = !editMode;
@@ -182,7 +216,7 @@ export function bindToolbar() {
   function syncLights() {
     const lampOn = $('b-lamp').classList.contains('on'), candleOn = $('b-candle').classList.contains('on');
     if (placed['lamp'] && placed['lamp'].g.userData.setOn) placed['lamp'].g.userData.setOn(lampOn);
-    ['candle1', 'candle2'].forEach(id => { if (placed[id] && placed[id].g.userData.setOn) placed[id].g.userData.setOn(candleOn); });
+    CANDLE_IDS.forEach(id => { if (placed[id] && placed[id].g.userData.setOn) placed[id].g.userData.setOn(candleOn); });
     setCeiling($('b-ceil').classList.contains('on'));
   }
   _syncLights = syncLights;
@@ -252,8 +286,7 @@ export function bindToolbar() {
   // --- 3D item click handlers (non-edit mode) ---
   setOnItemClick('player', () => toggleMusic());
   setOnItemClick('lamp', () => $('b-lamp').click());
-  setOnItemClick('candle1', () => $('b-candle').click());
-  setOnItemClick('candle2', () => $('b-candle').click());
+  CANDLE_IDS.forEach(id => setOnItemClick(id, () => $('b-candle').click()));
 
   // Rain
   // (handled by ambient panel below)
@@ -517,6 +550,7 @@ export function bindToolbar() {
       case 'e': $('b-edit').click(); break;
       case 'i': $('b-items').click(); break;
       case 'b': $('b-bg').click(); break;
+      case 'r': $('b-shuffle').click(); break;
       case '.': $('b-bright').click(); break;
       case 'f': $('b-fs').click(); break;
       case 't': $('b-todo').click(); break;

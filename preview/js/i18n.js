@@ -13,6 +13,7 @@ const LANGS = {
     shelfReset: '恢复默认',
     shelfResetTitle: '恢复默认布局',
     bgTitle: '背景',
+    roomTitle: '墙面颜色',
     brightness: '亮度',
     panelGroup: '面板',
     lightGroup: '灯光与氛围',
@@ -23,6 +24,8 @@ const LANGS = {
     btnItemsT: '物品架 (I)',
     btnBg: '背景切换',
     btnBgT: '背景 (B)',
+    btnShuffle: '随机房间',
+    btnShuffleT: '随机房间 (R)',
     btnLamp: '台灯',
     btnLampT: '台灯 (L)',
     btnCeil: '吊灯',
@@ -54,7 +57,7 @@ const LANGS = {
     helpPan: '中键拖动平移（手机双指滑动）',
     helpEdit: '编辑模式：拖动物品重新摆放',
     helpPomo: '点击番茄开始/暂停专注计时',
-    helpKeys: 'L 台灯 · C 吊灯 · K 蜡烛 · M 音乐 · A 氛围 · E 编辑 · I 物品 · B 背景 · H 帮助',
+    helpKeys: 'L 台灯 · C 吊灯 · K 蜡烛 · M 音乐 · A 氛围 · E 编辑 · I 物品 · B 背景 · R 随机房间 · H 帮助',
     // Settings
     settingsHeader: '设置',
     settingsLang: '语言',
@@ -79,6 +82,8 @@ const LANGS = {
       notebook: ['笔记本', '翻开的笔记本'], books: ['书本', '一摞精装书'],
       cup: ['咖啡杯', '带碟咖啡杯'], dclock: ['电子钟', 'LED数字时钟'],
       candle1: ['蜡烛 A', '高挑米白蜡烛'], candle2: ['蜡烛 B', '矮胖奶油蜡烛'],
+      candle3: ['香薰蜡烛', '琥珀玻璃罐香薰'], candle4: ['茶蜡', '橡木托盘上的三只茶蜡'],
+      candle5: ['长烛台', '黄铜烛台配细长烛'], candle6: ['柱蜡组合', '陶盘上的三支柱蜡'],
       player: ['黑胶唱机', '复古黑胶唱片机'], clock: ['座钟', '黄铜怀旧座钟'],
       plant2: ['绿植 B', '红陶盆虎尾兰'], glasses: ['眼镜', '圆框玳瑁眼镜'],
       teapot: ['茶壶', '陶瓷小茶壶'], cat9: ['九命猫', '神秘的九命猫'],
@@ -99,6 +104,7 @@ const LANGS = {
     shelfReset: 'Reset',
     shelfResetTitle: 'Reset to default layout',
     bgTitle: 'Background',
+    roomTitle: 'Wall colour',
     brightness: 'Brightness',
     panelGroup: 'Panels',
     lightGroup: 'Lights & Ambient',
@@ -108,6 +114,8 @@ const LANGS = {
     btnItemsT: 'Items (I)',
     btnBg: 'Background',
     btnBgT: 'Background (B)',
+    btnShuffle: 'Random room',
+    btnShuffleT: 'Random room (R)',
     btnLamp: 'Desk lamp',
     btnLampT: 'Lamp (L)',
     btnCeil: 'Ceiling light',
@@ -137,7 +145,7 @@ const LANGS = {
     helpPan: 'Middle-drag to pan (two-finger drag on mobile)',
     helpEdit: 'Edit mode: drag items to rearrange',
     helpPomo: 'Tap tomato to start/pause focus timer',
-    helpKeys: 'L Lamp · C Ceiling · K Candles · M Music · A Ambient · E Edit · I Items · B Background · H Help',
+    helpKeys: 'L Lamp · C Ceiling · K Candles · M Music · A Ambient · E Edit · I Items · B Background · R Random room · H Help',
     settingsHeader: 'Settings',
     settingsLang: 'Language',
     lightsHeader: 'Lights',
@@ -159,6 +167,8 @@ const LANGS = {
       notebook: ['Notebook', 'Open notebook'], books: ['Books', 'Stack of hardcovers'],
       cup: ['Coffee Cup', 'Coffee cup with saucer'], dclock: ['Digital Clock', 'LED digital clock'],
       candle1: ['Candle A', 'Tall white candle'], candle2: ['Candle B', 'Short cream candle'],
+      candle3: ['Jar Candle', 'Scented candle in amber glass'], candle4: ['Tea Lights', 'Three tea lights on an oak tray'],
+      candle5: ['Taper Candle', 'Slim taper in a brass candlestick'], candle6: ['Pillar Trio', 'Three pillars on a stoneware plate'],
       player: ['Vinyl Player', 'Retro vinyl record player'], clock: ['Clock', 'Brass desk clock'],
       plant2: ['Plant B', 'Snake plant in terracotta'], glasses: ['Glasses', 'Round tortoiseshell glasses'],
       teapot: ['Teapot', 'Ceramic teapot'], cat9: ['Cat', 'Mysterious nine-lives cat'],
@@ -225,12 +235,13 @@ function applyLang() {
   const bgH2 = document.querySelector('#bgp h2');
   if (bgH2) bgH2.textContent = t('bgTitle');
   s('bgp', 'aria-label', 'bgTitle');
+  s('room-title', 'text', 'roomTitle');
   // Brightness
   const brLabel = document.querySelector('#brpop label');
   if (brLabel) brLabel.textContent = t('brightness');
   // Toolbar buttons
   const btnMap = {
-    'b-items': ['btnItems', 'btnItemsT'], 'b-bg': ['btnBg', 'btnBgT'],
+    'b-items': ['btnItems', 'btnItemsT'], 'b-bg': ['btnBg', 'btnBgT'], 'b-shuffle': ['btnShuffle', 'btnShuffleT'],
     'b-music': ['btnMusic', 'btnMusicT'],
     'b-lights': ['btnLights', 'btnLightsT'],
     'b-ambient': ['btnAmbient', 'btnAmbientT'],

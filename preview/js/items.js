@@ -165,33 +165,98 @@ export function makePlayer() {
 }
 
 // ------------------------------------------------------------
-// Candle — beeswax pillar in a small brass chamberstick
+// Candles — shared flame + light plumbing, several styles
 // ------------------------------------------------------------
-export function makeCandle(h) {
-  const g = new THREE.Group(), B = brass(.34);
-  g.add(mk(lathe([[0, 0], [.2, 0], [.235, .02], [.245, .045], [.225, .05], [.12, .032], [.115, .1], [.1, .1], [.098, .04], [0, .04]], 32), B, 0, 0, 0, 0, 0, 0, true));
-  const ring = mk(new THREE.TorusGeometry(.06, .013, 8, 20), B, .27, .05, 0, Math.PI / 2, 0, 0); g.add(ring);
-  // Wax: slightly irregular pillar with a melted well on top
-  const waxM = mat(0xf2e3c2, .62, 0, { emissive: new THREE.Color(0xffa860), emissiveIntensity: 0 });
-  const y0 = .04, top = y0 + h;
-  g.add(mk(lathe([[0, y0], [.094, y0], [.096, y0 + h * .5], [.093, top - .02], [.086, top], [.06, top - .012], [.02, top - .028], [0, top - .03]], 28), waxM, 0, 0, 0, 0, 0, 0, true));
-  // A drip
-  const drip = mk(new THREE.SphereGeometry(.018, 8, 8), waxM, .093, top - .09, .02); drip.scale.set(.8, 2.6, .8); g.add(drip);
-  g.add(mk(new THREE.CylinderGeometry(.005, .005, .055, 6), mat(0x1a1612, .95), 0, top, 0));
-  // Flame: teardrop shells, unlit + additive so they read as light
-  const fg = new THREE.Group(); fg.position.y = top + .02;
+function makeFlame(s) {
+  s = s || 1;
+  const fg = new THREE.Group();
   const fl = (w, hh, c, o) => {
     const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push([w * Math.pow(Math.sin(Math.PI * Math.pow(t, .62)), 1.1) + .0001, t * hh]); }
     const m = new THREE.Mesh(lathe(pts, 16), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     m.raycast = function () {}; return m;
   };
-  fg.add(fl(.04, .21, 0xff7a1c, .55)); fg.add(fl(.026, .15, 0xffc35a, .85)); fg.add(fl(.012, .08, 0xfff6d8, 1));
-  const glow = makeGlow(0xffa24a, 1.15, .42); glow.position.y = .09; fg.add(glow);
-  fg.visible = false; g.add(fg);
-  const cl = new THREE.PointLight(col(0xff9a48), 0, 6.5, 1.7); cl.position.y = top + .16; g.add(cl);
-  g.userData.fg = fg; g.userData.cl = cl; g.userData.lit = false;
-  g.userData.setOn = function (on) { g.userData.lit = on; fg.visible = on; cl.intensity = on ? .85 : 0; waxM.emissiveIntensity = on ? .1 : 0; };
+  fg.add(fl(.04 * s, .21 * s, 0xff7a1c, .55)); fg.add(fl(.026 * s, .15 * s, 0xffc35a, .85)); fg.add(fl(.012 * s, .08 * s, 0xfff6d8, 1));
+  const glow = makeGlow(0xffa24a, 1.15 * s, .42); glow.position.y = .09 * s; fg.add(glow);
+  return fg;
+}
+function wick(g, x, y, z) { g.add(mk(new THREE.CylinderGeometry(.005, .005, .055, 6), mat(0x1a1612, .95), x, y, z)); }
+function waxMat(c) { return mat(c, .62, 0, { emissive: new THREE.Color(0xffa860), emissiveIntensity: 0 }); }
+// flames: [[x, y, z, scale]] in item space · power scales the light
+function finishCandle(g, flames, waxMats, power) {
+  const holder = new THREE.Group(), list = []; let cy = 0;
+  flames.forEach(f => { const fl = makeFlame(f[3]); fl.position.set(f[0], f[1], f[2]); holder.add(fl); list.push(fl); cy += f[1]; });
+  holder.visible = false; g.add(holder);
+  const cl = new THREE.PointLight(col(0xff9a48), 0, 6.5, 1.7); cl.position.y = cy / flames.length + .16; g.add(cl);
+  Object.assign(g.userData, { fg: holder, flames: list, cl, lit: false, power: power || 1 });
+  g.userData.setOn = function (on) { g.userData.lit = on; holder.visible = on; cl.intensity = on ? .85 * g.userData.power : 0; waxMats.forEach(m => { m.emissiveIntensity = on ? .1 : 0; }); };
   return g;
+}
+
+// Beeswax pillar in a small brass chamberstick
+export function makeCandle(h) {
+  const g = new THREE.Group(), B = brass(.34);
+  g.add(mk(lathe([[0, 0], [.2, 0], [.235, .02], [.245, .045], [.225, .05], [.12, .032], [.115, .1], [.1, .1], [.098, .04], [0, .04]], 32), B, 0, 0, 0, 0, 0, 0, true));
+  g.add(mk(new THREE.TorusGeometry(.06, .013, 8, 20), B, .27, .05, 0, Math.PI / 2, 0, 0));
+  const wm = waxMat(0xf2e3c2), y0 = .04, top = y0 + h;
+  g.add(mk(lathe([[0, y0], [.094, y0], [.096, y0 + h * .5], [.093, top - .02], [.086, top], [.06, top - .012], [.02, top - .028], [0, top - .03]], 28), wm, 0, 0, 0, 0, 0, 0, true));
+  const drip = mk(new THREE.SphereGeometry(.018, 8, 8), wm, .093, top - .09, .02); drip.scale.set(.8, 2.6, .8); g.add(drip);
+  wick(g, 0, top, 0);
+  return finishCandle(g, [[0, top + .02, 0, 1]], [wm], 1);
+}
+
+// Scented candle in an amber glass jar
+export function makeJarCandle() {
+  const g = new THREE.Group();
+  const glass = new THREE.MeshPhysicalMaterial({ color: col(0xc9792e), roughness: .08, metalness: 0, transparent: true, opacity: .5, envMapIntensity: .9, side: THREE.DoubleSide, depthWrite: false });
+  const jar = mk(lathe([[0, 0], [.2, 0], [.22, .02], [.22, .34], [.2, .37], [.2, .4], [.215, .41]], 36), glass, 0, 0, 0, 0, 0, 0, true); jar.renderOrder = 3; g.add(jar);
+  const wm = waxMat(0xf4e6cf);
+  g.add(mk(new THREE.CylinderGeometry(.205, .19, .2, 32), wm, 0, .112, 0));
+  wick(g, 0, .235, 0);
+  // Kraft label
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const c = cv.getContext('2d');
+  c.fillStyle = '#e9dcc0'; c.fillRect(0, 0, 256, 96); c.strokeStyle = '#6a5238'; c.lineWidth = 2; c.strokeRect(8, 8, 240, 80);
+  c.fillStyle = '#4a3828'; c.font = 'italic 30px Georgia, serif'; c.textAlign = 'center'; c.fillText('amber', 128, 48); c.font = '13px Georgia, serif'; c.fillText('N\u00ba 07 \u00b7 fig & cedar', 128, 72);
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(.223, .223, .16, 32, 1, true, -.7, 1.4), new THREE.MeshStandardMaterial({ map: srgbTex(cv), roughness: .9 }));
+  lab.position.y = .17; lab.rotation.y = 0; g.add(lab);
+  return finishCandle(g, [[0, .255, 0, .8]], [wm], .9);
+}
+
+// Three tealights in glass cups on an oak tray
+export function makeTealights() {
+  const g = new THREE.Group();
+  g.add(mk(rbox(1.0, .05, .4, .024, 2), woodMat('oak', .5, .2), 0, .025, 0, 0, 0, 0, true));
+  const cup = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, transparent: true, opacity: .22, envMapIntensity: 1, side: THREE.DoubleSide, depthWrite: false });
+  const wm = waxMat(0xfbf3e2), flames = [];
+  [-.31, 0, .31].forEach((x, i) => {
+    const c = mk(lathe([[0, .05], [.1, .05], [.12, .07], [.125, .2]], 24), cup, x, 0, 0, 0, 0, 0, true); c.renderOrder = 3; g.add(c);
+    g.add(mk(new THREE.CylinderGeometry(.092, .092, .06, 24), brass(.4), x, .085, 0));
+    g.add(mk(new THREE.CylinderGeometry(.084, .084, .055, 24), wm, x, .092, 0));
+    wick(g, x, .13, 0); flames.push([x, .14, 0, .55]);
+  });
+  return finishCandle(g, flames, [wm], 1.1);
+}
+
+// Slim taper in a tall brass candlestick
+export function makeTaper() {
+  const g = new THREE.Group(), B = brass(.3);
+  g.add(mk(lathe([[0, 0], [.19, 0], [.2, .02], [.17, .045], [.06, .07], [.035, .12], [.03, .3], [.055, .34], [.03, .38], [.03, .52], [.07, .56], [.085, .6], [.05, .6], [.045, .56], [0, .56]], 32), B, 0, 0, 0, 0, 0, 0, true));
+  const wm = waxMat(0xa9b89a), top = 1.42;
+  g.add(mk(lathe([[0, .56], [.04, .56], [.038, 1.0], [.032, top - .03], [.012, top], [0, top]], 20), wm, 0, 0, 0, 0, 0, 0, true));
+  wick(g, 0, top + .01, 0);
+  return finishCandle(g, [[0, top + .03, 0, .85]], [wm], .9);
+}
+
+// Three pillars of different heights on a stoneware plate
+export function makePillarTrio() {
+  const g = new THREE.Group();
+  g.add(mk(lathe([[0, 0], [.3, 0], [.4, .03], [.42, .05], [.4, .055], [.3, .03], [0, .03]], 40), glaze(0xe9e2d4, .4), 0, 0, 0, 0, 0, 0, true));
+  const mats = [], flames = [];
+  [[-.14, .08, .62, .1, 0xe7b8b0], [.15, .02, .42, .12, 0xf3e7d2], [-.02, -.17, .26, .1, 0xd9c2a0]].forEach(p => {
+    const wm = waxMat(p[4]), y0 = .03, top = y0 + p[2], r = p[3]; mats.push(wm);
+    g.add(mk(lathe([[0, y0], [r, y0], [r * 1.02, y0 + p[2] * .5], [r, top - .02], [r * .9, top], [r * .6, top - .014], [0, top - .03]], 28), wm, p[0], 0, p[1], 0, 0, 0, true));
+    wick(g, p[0], top, p[1]); flames.push([p[0], top + .02, p[1], .95]);
+  });
+  return finishCandle(g, flames, mats, 1.5);
 }
 
 // ------------------------------------------------------------
