@@ -113,7 +113,8 @@ Five ambient sound layers, each with independent volume control:
 ### Other
 - 🍅 3D Pomodoro focus timer (click tomato to start, 25min work / 5min break)
 - 📦 19 desk items to place and arrange (six kinds of candle)
-- 🎲 Random room button and 9 wall-colour themes
+- 🏠 8 rooms (study, café, beach hut, starship, forest cabin, city loft, artist studio, sketch house) — see `js/rooms.js`
+- 🎲 Random room button; wall paint for rooms with paintable walls
 - 🌄 9 animated canvas backgrounds (including snowy night)
 - 💾 Layout and preferences saved to localStorage
 - ☕ Coffee cup favicon
@@ -129,6 +130,8 @@ chill-desk/
 ├── js/
 │   ├── main.js             # Entry point, animation loop, clock, pomodoro
 │   ├── scene.js            # Three.js scene, room, lighting + moods, camera
+│   ├── rooms.js            # Room shells: walls, window shapes, pendants, decor
+│   ├── kit.js              # Shared material / mesh helpers
 │   ├── textures.js         # Procedural textures (wood, plaster, rug) + glow sprites
 │   ├── items.js            # 3D item factory functions
 │   ├── icons.js            # Inline SVG icon set for the UI

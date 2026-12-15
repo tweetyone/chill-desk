@@ -279,3 +279,17 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .room-sw{width:30px;height:30px;border-radius:50%;border:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transition:transform .18s var(--ease),box-shadow .18s}
 .room-sw:hover{transform:scale(1.1)}
 .room-sw.on{box-shadow:0 0 0 2px rgba(27,22,18,.9),0 0 0 4px var(--accent)}
+
+/* Room & view sheet: scrolls as one column; room chips; fade when the room is swapped */
+#bgp-body{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,241,220,.18) transparent}
+#bgp h2{padding-bottom:6px}
+#bgp h3{border-top:none;padding:14px 18px 9px}
+#bg-list{overflow:visible;padding-bottom:4px}
+#room-list{display:flex;flex-wrap:wrap;gap:7px;padding:0 16px 4px}
+.room-chip{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line-2);background:none;color:var(--ink-2);font-size:12.5px;font-weight:500;transition:background .15s,color .15s,border-color .15s}
+.room-chip:hover{background:var(--fill-2);color:var(--ink)}
+.room-chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#paint-list{display:flex;flex-wrap:wrap;gap:10px;padding:0 18px 18px}
+.room-sw.none{background:conic-gradient(#d9d2c6 0 25%,#f6f2ea 0 50%,#d9d2c6 0 75%,#f6f2ea 0)}
+#c3d.roomfade{animation:roomfade .7s ease-out}
+@keyframes roomfade{from{opacity:0}to{opacity:1}}

@@ -2,7 +2,7 @@
 // MAIN — entry point, loading screen, animation loop
 // ============================================================
 /* global THREE */
-import { renderer, scene, camera, onResize, tickCamTween, tickLights, tickRain, tickDust, setMood, setRoom, bgTex } from './scene.js';
+import { renderer, scene, camera, onResize, tickCamTween, tickLights, tickRain, tickDust, setMood, setRoom, setPaint, bgTex } from './scene.js';
 import { drawBg, setCurBg, curBg } from './backgrounds.js';
 import { placed, placeItem, DEFAULT_ITEMS, loadState, saveState } from './items-registry.js';
 import { rOn } from './audio.js';
@@ -264,7 +264,7 @@ function animate(now) {
   // Outside view: repaint the 2D scene and push it to the window texture (every other frame)
   if (curBg !== moodBg) { moodBg = curBg; setMood(curBg); }
   if ((frameNo++ & 1) === 0) { drawBg(); bgTex.needsUpdate = true; }
-  tickLights(dt);
+  tickLights(dt, elapsed);
   tickRain(rOn, dt);
   tickDust(elapsed, dt);
   updClock();
@@ -279,10 +279,11 @@ const saved = loadState();
 if (saved && saved.items && Object.keys(saved.items).length > 0) {
   Object.keys(saved.items).forEach(id => placeItem(id, saved.items[id]));
   if (saved.bg) setCurBg(saved.bg);
-  if (saved.room) setRoom(saved.room, true);
 } else {
   DEFAULT_ITEMS.forEach(id => placeItem(id));
 }
+if (saved && saved.room) setRoom(saved.room);
+if (saved && saved.paint) setPaint(saved.paint, true);
 buildShelf();
 buildBgPanel();
 bindToolbar();
