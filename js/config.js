@@ -5,40 +5,49 @@
 // --- Camera defaults ---
 export const CAMERA = {
   theta: 0,       // horizontal orbit angle
-  phi: .42,       // vertical tilt (higher = more top-down)
-  radius: 14,     // distance from center
-  lookAt: [0, 2, 0],
-  fov: 48,
+  phi: .3,        // vertical tilt (higher = more top-down)
+  radius: 13,     // distance from center
+  lookAt: [0, 2.45, 0],
+  fov: 42,
 };
+
+// --- Desk top size (world units; 1 unit ≈ 20 cm → a 2.1 m × 0.9 m desk) ---
+export const DESK = { w: 10.4, d: 4.6 };
 
 // --- Brightness ---
 export const BRIGHTNESS_DEFAULT = 50;
 
-// --- Lighting base intensities ---
-// Order: [hemi, fill, winLight, deskFill1, deskFill2, ceilLight, ceilSpot]
-export const LIGHT_BASE = [.5, .65, .35, .4, .22, 0, 0];
-
-export const DAY_LIGHT_BASE  = [1.4, 1.2, .9, .6, .35, 0, 0];
-export const NIGHT_LIGHT_BASE = [.22, .18, .12, .18, .1, 0, 0];
-
+// --- Mood per background: light that comes in through the window ---
+// win/winI: sun or moon colour + strength · sky/ground/hemiI: ambient · fillI: overhead bounce · exp: exposure
+export const MOODS = {
+  city:      { win: 0xa9c0ff, winI: 1.5, sky: 0x4a5878, ground: 0x2a1e16, hemiI: .13, fillI: .05, exp: 1.0 },
+  rain:      { win: 0x93a6c8, winI: .8,  sky: 0x465068, ground: 0x221b16, hemiI: .15, fillI: .06, exp: 1.02 },
+  forest:    { win: 0xa2c4d8, winI: 1.1, sky: 0x3e5560, ground: 0x1e1b14, hemiI: .14, fillI: .06, exp: 1.02 },
+  forestday: { win: 0xfff0d2, winI: 3.4, sky: 0xd6e4f6, ground: 0x7a6a52, hemiI: .95, fillI: .4,  exp: .92 },
+  beach:     { win: 0xfff4dc, winI: 3.8, sky: 0xcfe6f8, ground: 0x9a8662, hemiI: 1.05, fillI: .45, exp: .9 },
+  sunset:    { win: 0xff9a58, winI: 2.8, sky: 0x8e6a72, ground: 0x3a2218, hemiI: .4,  fillI: .16, exp: .98 },
+  space:     { win: 0x9a9cff, winI: .9,  sky: 0x35355e, ground: 0x18141c, hemiI: .13, fillI: .05, exp: 1.04 },
+  morning:   { win: 0xffd2a0, winI: 2.4, sky: 0xa8b8d6, ground: 0x5a4a3a, hemiI: .6,  fillI: .25, exp: .96 },
+  snow:      { win: 0xc2d2ff, winI: 1.6, sky: 0x66748f, ground: 0x2a2420, hemiI: .22, fillI: .09, exp: 1.0 },
+};
 // --- Item default positions ---
 // Each: [x, yOffset (added to SURF), z, rotationY]
 export const ITEM_POSITIONS = {
-  lamp:     [-5.2, 0,    -1.4, .1],
-  plant1:   [-3.6, 0,    -.4,  0],
-  notebook: [-.8,  .033, .5,   .05],
-  books:    [.8,   0,    .4,   .1],
-  cup:      [.8,   .033, .8,   0],
-  dclock:   [.6,   0,    -1.6, 0],
-  candle1:  [2.2,  0,    -.2,  0],
-  candle2:  [1.6,  0,    -1.1, 0],
-  player:   [4.5,  .25,  -.4,  0],
-  clock:    [2.6,  .065, -1.6, 0],
-  plant2:   [5.8,  0,    1.0,  0],
-  glasses:  [-1.0, .012, 1.5,  -.2],
-  teapot:   [1.0,  .28,  1.4,  .3],
-  cat9:     [-3.0, 0,    1.2,  0],
-  pomo:     [-2.0, 0,    1.0,  0],
+  lamp:     [-4.0, 0, -.95,  -.55],
+  plant1:   [-2.6, 0, -1.2,  0],
+  notebook: [-.55, 0, .75,   .06],
+  books:    [-3.55, 0, 1.2,  .3],
+  cup:      [.95,  0, .95,   -.5],
+  dclock:   [.1,   0, -1.4,  0],
+  candle1:  [1.75, 0, -.6,   0],
+  candle2:  [1.3,  0, -1.3,  0],
+  player:   [3.55, 0, .1,    -.06],
+  clock:    [-1.35, 0, -1.4, .15],
+  plant2:   [4.55, 0, -1.4,  0],
+  glasses:  [-.4,  0, 1.75,  -.25],
+  teapot:   [-2.2, 0, .45,   .5],
+  cat9:     [4.3,  0, 1.8,   -.5],
+  pomo:     [-1.75, 0, .2,   0],
 };
 
 // --- Default items on desk at startup ---
@@ -49,37 +58,21 @@ export const AUTO_ENABLE = ['b-lamp', 'b-candle'];
 
 // --- Collision radii for drag (per item id) ---
 export const COLLISION_RADIUS = {
-  lamp: 1.0, player: 1.4, candle1: .3, candle2: .3, plant1: .5, plant2: .4,
-  cup: .35, notebook: .6, clock: .35, books: .5, glasses: .3, teapot: .35, dclock: .8,
+  lamp: .7, player: 1.25, candle1: .28, candle2: .28, plant1: .5, plant2: .42,
+  cup: .42, notebook: .7, clock: .4, books: .55, glasses: .32, teapot: .45, dclock: .7,
   cat9: .6, pomo: .3,
   default: .5,
 };
 
-// --- Desk drag bounds ---
+// --- Desk drag bounds (item centres stay inside the top) ---
 export const DESK_BOUNDS = {
-  xMin: -6.4, xMax: 6.4,
-  zMin: -2.6, zMax: 2.6,
+  xMin: -DESK.w / 2 + .45, xMax: DESK.w / 2 - .45,
+  zMin: .5 - DESK.d / 2 + .3, zMax: .5 + DESK.d / 2 - .5,   // desk is centred on z = .5
 };
+
+// Layout version — bump when desk geometry changes so saved layouts get re-fitted
+export const LAYOUT_VERSION = 2;
+export const OLD_DESK_BOUNDS = { x: 6.4, z: 2.6 };
 
 // --- Default background ---
 export const DEFAULT_BG = 'city';
-
-// --- Color palette (shared across items/scene) ---
-export const COLORS = {
-  brass:      0xb8860b,
-  cream:      0xf2ede2,
-  lampShade:  0xcc8822,
-  lampGlow:   0xffcc55,
-  lampBulb:   0xffee88,
-  candleWax:  0xfff0d0,
-  candleFlame:0xff7700,
-  candleCore: 0xffff99,
-  candleLight:0xff9933,
-  ledGreen:   0x00ff66,
-  ledDark:    0x001a0a,
-  vinyl:      0x111111,
-  vinylLabel: 0xcc1111,
-  potTerra:   0xb85c30,
-  wood:       0x4a2e16,
-  darkWood:   0x2a1808,
-};

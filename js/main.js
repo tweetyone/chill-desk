@@ -2,8 +2,8 @@
 // MAIN — entry point, loading screen, animation loop
 // ============================================================
 /* global THREE */
-import { renderer, scene, camera, onResize, rPts, tickCamTween } from './scene.js';
-import { resizeBg, drawBg, setCurBg } from './backgrounds.js';
+import { renderer, scene, camera, onResize, tickCamTween, tickLights, tickRain, tickDust, setMood, bgTex } from './scene.js';
+import { drawBg, setCurBg, curBg } from './backgrounds.js';
 import { placed, placeItem, DEFAULT_ITEMS, loadState, saveState } from './items-registry.js';
 import { rOn } from './audio.js';
 import { buildShelf, buildBgPanel, bindToolbar } from './ui.js';
@@ -70,11 +70,16 @@ function drawPomoFace() {
   const u = placed['pomo'].g.userData;
   const ctx = u.pomoCtx, cv = u.pomoCanvas;
   if (!ctx) return;
+  // Only repaint the face when what it shows has changed (once a second at most)
+  const faceKey = pomoState + '|' + Math.floor(pomoRemain);
+  if (u.pomoKey === faceKey && u.pomoRing) return;
+  const repaint = u.pomoKey !== faceKey; u.pomoKey = faceKey;
+  if (repaint) {
   ctx.clearRect(0, 0, 512, 512);
   // Red tomato base
   const bg = ctx.createRadialGradient(256, 256, 40, 256, 256, 256);
-  bg.addColorStop(0, '#bb2a1a');
-  bg.addColorStop(1, '#991818');
+  bg.addColorStop(0, '#c8442c');
+  bg.addColorStop(1, '#b23220');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
   // Text on front face — compress horizontally to counter sphere UV stretch
@@ -103,13 +108,14 @@ function drawPomoFace() {
   ctx.fillText(label, 0, -64);
   ctx.restore();
   u.pomoTex.needsUpdate = true;
+  }
   // Glowing ring on desk surface when working
   if (!u.pomoRing) {
     // Flat transparent ring mesh on the desk surface
-    const ringGeo = new THREE.RingGeometry(.25, .5, 32);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff8844, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+    const ringGeo = new THREE.RingGeometry(.27, .5, 48);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff8844, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = -Math.PI / 2;
+    ring.rotation.x = -Math.PI / 2; ring.raycast = function () {};
     ring.position.y = .01; // just above desk surface
     placed['pomo'].g.add(ring);
     u.pomoRing = ring;
@@ -168,54 +174,32 @@ function updClock() {
     u.mH.position.set(Math.sin(-md) * .06, .094, Math.cos(-md) * .06);
     u.hH.position.set(Math.sin(-hd) * .045, .094, Math.cos(-hd) * .045);
   }
-  // Digital clock
-  if (placed['dclock']) {
-    const u = placed['dclock'].g.userData;
-    const ctx = u.ctx, cv = u.canvas;
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = '#001a0a';
-    ctx.fillRect(0, 0, cv.width, cv.height);
-    const pad = x => String(x).padStart(2, '0');
-    const timeStr = pad(n.getHours()) + ':' + pad(m) + ':' + pad(s);
-    // Main time
-    ctx.font = 'bold 52px monospace';
-    ctx.fillStyle = '#00ff66';
-    ctx.shadowColor = '#00ff66';
-    ctx.shadowBlur = 12;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(timeStr, cv.width / 2, cv.height / 2 - 4);
-    ctx.shadowBlur = 0;
-    // Date line
-    const dateStr = n.getFullYear() + '/' + pad(n.getMonth() + 1) + '/' + pad(n.getDate());
-    ctx.font = '14px monospace';
-    ctx.fillStyle = '#00aa44';
-    ctx.fillText(dateStr, cv.width / 2, cv.height - 12);
-    u.tex.needsUpdate = true;
-    // Blink the colon LED
-    u.ledMat.emissiveIntensity = s % 2 === 0 ? 1.5 : .3;
-  }
+  // Digital clock (repaints itself only when the time changes)
+  if (placed['dclock'] && placed['dclock'].g.userData.update) placed['dclock'].g.userData.update(n);
   const p = x => String(x).padStart(2, '0');
-  document.getElementById('td').textContent = p(n.getHours()) + ' : ' + p(m) + ' : ' + p(s);
+  document.getElementById('td').textContent = p(n.getHours()) + ':' + p(m);
 }
 
 // --- Animation loop ---
 // Use elapsed time (seconds) for frame-rate independent animations
-let prevTime = 0, elapsed = 0;
+let prevTime = 0, elapsed = 0, frameNo = 0, moodBg = '';
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - prevTime) / 1000, 0.1); // cap at 100ms to avoid jumps
   prevTime = now;
   elapsed += dt;
 
-  // Candle flicker
+  // Candle flicker — two layered sines plus a little noise, eased so it never strobes
   ['candle1', 'candle2'].forEach((id, ix) => {
     if (!placed[id]) return;
     const u = placed[id].g.userData;
-    if (u.cl && u.cl.intensity > 0) {
-      u.cl.intensity = .7 + Math.sin(elapsed * 11.4 + ix * 2.3) * .18 + Math.random() * .12;
-      u.cl.color.setHSL(.08 + Math.random() * .015, 1, .55);
-      if (u.fg) { u.fg.rotation.z = Math.sin(elapsed * 6.6 + ix) * .09; u.fg.rotation.x = Math.cos(elapsed * 4.8 + ix * .7) * .06; }
+    if (u.lit) {
+      const target = .85 + Math.sin(elapsed * 9.1 + ix * 2.3) * .09 + Math.sin(elapsed * 23.7 + ix) * .05 + (Math.random() - .5) * .08;
+      u.cl.intensity += (target - u.cl.intensity) * Math.min(1, dt * 18);
+      if (u.fg) {
+        u.fg.rotation.z = Math.sin(elapsed * 6.6 + ix) * .07; u.fg.rotation.x = Math.cos(elapsed * 4.8 + ix * .7) * .05;
+        u.fg.scale.y = 1 + Math.sin(elapsed * 12.3 + ix * 1.7) * .06;
+      }
     }
   });
 
@@ -228,6 +212,7 @@ function animate(now) {
       const target = musicActive ? Math.PI / 6 : Math.PI / 2.2;
       pu.ta.rotation.y += (target - pu.ta.rotation.y) * 3 * dt;
     }
+    if (pu.disc && musicActive) pu.disc.rotation.y -= dt * 3.49; // 33⅓ rpm
   }
 
   // Coffee steam wisps
@@ -272,24 +257,21 @@ function animate(now) {
 
   // Desk pets: no auto-wandering — user drags them in edit mode
 
-  // 3D rain particles (fixed step — visual effect, no need for delta-time)
-  if (rOn && rPts) {
-    rPts.visible = true;
-    const pa = rPts.geometry.attributes.position.array;
-    for (let i = 0; i < pa.length; i += 3) { pa[i + 1] -= .13; pa[i] -= .015; if (pa[i + 1] < -2) { pa[i + 1] = 20; pa[i] = (Math.random() - .5) * 30; } }
-    rPts.geometry.attributes.position.needsUpdate = true;
-  } else if (rPts) { rPts.visible = false; }
-
   tickPomo(now);
   drawPomoFace();
   tickCamTween(dt);
-  drawBg();
+  // Outside view: repaint the 2D scene and push it to the window texture (every other frame)
+  if (curBg !== moodBg) { moodBg = curBg; setMood(curBg); }
+  if ((frameNo++ & 1) === 0) { drawBg(); bgTex.needsUpdate = true; }
+  tickLights(dt);
+  tickRain(rOn, dt);
+  tickDust(elapsed, dt);
   updClock();
   renderer.render(scene, camera);
 }
 
 // --- Resize ---
-window.addEventListener('resize', () => { onResize(); resizeBg(); });
+window.addEventListener('resize', () => { onResize(); });
 
 // --- Start ---
 const saved = loadState();

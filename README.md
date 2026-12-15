@@ -34,17 +34,19 @@ php -S localhost:8765
 ### Toolbar Buttons
 | Button | Function |
 |--------|----------|
-| 📦 | Open items shelf |
-| 🌄 | Switch background scene |
-| 💡 | Lights panel (desk lamp, ceiling, candles) |
-| 🎵 | Music player (Bandcamp / Spotify / NetEase) |
-| 🎧 | Ambient sounds panel |
-| 🔆 | Brightness slider |
-| ⛶ | Fullscreen (hidden on iOS) |
-| ✏️ | Edit mode (drag items) |
-| 📝 | Todo list |
-| ? | Help |
-| ⚙️ | Settings (language, about) |
+| Items | Open items shelf |
+| Scene | Switch the view outside the window |
+| Lights | Lights panel (desk lamp, ceiling lantern, candles) |
+| Music | Music player (Bandcamp / Spotify / NetEase) |
+| Ambient | Ambient sounds panel |
+| Brightness | Exposure slider |
+| Fullscreen | Fullscreen (hidden on iOS) |
+| Edit | Edit mode (drag items) |
+| Todo | Todo list |
+| Help | Help |
+| Settings | Settings (language, about) |
+
+Toolbar icons are an inline SVG line-icon set (`js/icons.js`), so they look the same on every platform.
 
 ### Keyboard Shortcuts
 | Key | Action |
@@ -91,7 +93,7 @@ php -S localhost:8765
 
 ### Ambient Sounds
 Five ambient sound layers, each with independent volume control:
-- 🌧 Rain · 🔥 Fireplace · 🌊 Waves · 🐦 Birds · 💨 Wind
+- Rain · Fireplace · Waves · Birds · Wind
 - All synthesized with Web Audio API (no audio files)
 - State persisted in localStorage
 
@@ -124,18 +126,29 @@ chill-desk/
 │   └── style.css           # All styles (responsive, mobile)
 ├── js/
 │   ├── main.js             # Entry point, animation loop, clock, pomodoro
-│   ├── scene.js            # Three.js scene, room, lighting, camera pan
+│   ├── scene.js            # Three.js scene, room, lighting + moods, camera
+│   ├── textures.js         # Procedural textures (wood, plaster, rug) + glow sprites
 │   ├── items.js            # 3D item factory functions
+│   ├── icons.js            # Inline SVG icon set for the UI
 │   ├── items-registry.js   # Item definitions, place/remove logic
 │   ├── backgrounds.js      # 2D canvas backgrounds (9 scenes)
 │   ├── audio.js            # Ambient sounds (Web Audio API)
 │   ├── drag.js             # Edit-mode drag, camera orbit/pan/zoom, touch
 │   ├── ui.js               # Toolbar, panels, todo, keyboard shortcuts
-│   ├── config.js           # Tunable constants (positions, colors, defaults)
+│   ├── config.js           # Tunable constants (camera, desk size, moods, positions)
 │   └── i18n.js             # Bilingual translations (zh/en)
 └── assets/
     └── 3d_9cat.glb         # Desk pet 3D model
 ```
+
+## Look & lighting
+
+- Colour-managed rendering (sRGB in, linear lighting, ACES filmic tone mapping) with image-based reflections for brass, glaze and varnish
+- The 2D background canvas is mapped onto a plane *behind the window*, so the scenery is framed by the sash and shifts with the camera
+- Every background carries its own mood (`MOODS` in `js/config.js`): moonlight or sunlight comes in through the window and throws the sash shadows across the desk
+- Warm practical lights: a shaded desk lamp with a soft spot + bounce, candles with eased flicker, a paper lantern
+- All surface textures (walnut, oak, floorboards, plaster, rug) are generated on canvas at startup — still no image assets
+- Scale: 1 world unit ≈ 20 cm; every item is modelled with its base at `y = 0`
 
 ## Backgrounds
 
@@ -147,7 +160,7 @@ Desk lamp · Vinyl player · Candles (×2) · Plants (×2) · Coffee cup · Note
 
 ## Tech
 
-- Three.js r128 (CDN)
+- Three.js r128 (CDN) + `RoundedBoxGeometry` and `RoomEnvironment` from the r128 examples
 - Vanilla ES Modules (no build step)
 - Web Audio API for ambient sounds
 - Canvas 2D for animated backgrounds

@@ -6,22 +6,23 @@ const bgCv = document.getElementById('bg');
 const bgCx = bgCv.getContext('2d');
 let bgFr = 0;
 export let curBg = 'city';
+// Crossfade: keep a snapshot of the outgoing scene and dissolve it over the new one
+const snapCv = document.createElement('canvas');
+let snapAlpha = 0, snapT = 0;
 export function setCurBg(id) {
   if (id === curBg) return;
-  // Crossfade: snapshot current canvas, then transition
-  const snap = document.getElementById('bg-snap');
-  if (snap && bgCv.width > 0) {
-    try {
-      snap.style.backgroundImage = 'url(' + bgCv.toDataURL() + ')';
-      snap.style.opacity = '1';
-      // Start fading out snapshot after a frame
-      requestAnimationFrame(() => { snap.style.opacity = '0'; });
-    } catch (e) { /* canvas tainted or unavailable */ }
+  if (bgCv.width > 0) {
+    snapCv.width = bgCv.width; snapCv.height = bgCv.height;
+    snapCv.getContext('2d').drawImage(bgCv, 0, 0);
+    snapAlpha = 1; snapT = 0;
   }
   curBg = id;
 }
 
-export function resizeBg() { bgCv.width = innerWidth; bgCv.height = innerHeight; }
+// The canvas is no longer shown directly — it is the texture for the view outside the
+// window (see scene.js), so it has a fixed resolution instead of following the viewport.
+export const BG_W = 1280, BG_H = 768;
+export function resizeBg() { if (bgCv.width !== BG_W) { bgCv.width = BG_W; bgCv.height = BG_H; } }
 resizeBg();
 
 // --- Pre-generated data ---
@@ -63,7 +64,34 @@ for (let i = 0; i < 160; i++) RDPS.push({ x: Math.random() * 2200, y: Math.rando
 const SNOW = [];
 for (let i = 0; i < 120; i++) SNOW.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, sx: (Math.random() - .5) * .3, sy: .3 + Math.random() * .6, o: .3 + Math.random() * .5, ph: Math.random() * 6.28 });
 
+// Sand grains (fixed — random per frame made the beach shimmer like static)
+const SAND = [];
+for (let i = 0; i < 140; i++) SAND.push({ x: Math.random(), y: Math.random(), w: 1 + Math.random() * 2 });
+
 // --- Drawing helpers ---
+function dPalm(cx, bx, by, th, lean, w) {
+  const tx = bx + lean * th, ty = by - th, sway = Math.sin(bgFr * .012 + bx) * .035;
+  // Trunk: tapered, gently curved
+  cx.strokeStyle = '#2a1c12'; cx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const t0 = i / 14, t1 = (i + 1) / 14;
+    const q = t => [bx + lean * th * t * t, by - th * t];
+    const a = q(t0), b = q(t1);
+    cx.lineWidth = th * (.05 - t0 * .026); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
+  }
+  // Fronds: drooping blades fanned around the crown
+  for (let f = 0; f < 9; f++) {
+    const ang = -Math.PI * .5 + (f - 4) * .42 + sway, len = th * (.46 - Math.abs(f - 4) * .028);
+    const ex = tx + Math.cos(ang) * len, ey = ty + Math.sin(ang) * len * .7 + len * .34;
+    const mx = tx + Math.cos(ang) * len * .55, my = ty + Math.sin(ang) * len * .75 - len * .08;
+    cx.fillStyle = f % 2 ? '#1f3a22' : '#18301c';
+    cx.beginPath(); cx.moveTo(tx, ty);
+    cx.quadraticCurveTo(mx, my - len * .09, ex, ey);
+    cx.quadraticCurveTo(mx, my + len * .13, tx, ty); cx.fill();
+  }
+  cx.fillStyle = '#2a1c12'; cx.beginPath(); cx.arc(tx, ty, th * .028, 0, 6.28); cx.fill();
+}
+
 function dStars(cx, w, h) {
   STARS.forEach(function (s) {
     const op = .22 + .62 * Math.abs(Math.sin(bgFr * .018 + s.ph));
@@ -82,6 +110,17 @@ function dMoon(cx, w, h, mx, my) {
 
 function dBlds(cx, w, h, wall, win) {
   const sc = w / 1260;
+  // Far skyline: the same blocks, shifted and taller, washed out by the air in between
+  cx.save(); cx.globalAlpha = .34; cx.fillStyle = wall;
+  BLDS.forEach(function (b) {
+    const bx = ((b.x * 1.31 + 173) % 1260) * sc, bw = b.w * 1.2 * sc, bh = b.h * 1.5 * (h / 500);
+    cx.fillRect(bx, h - bh, bw, bh);
+  });
+  cx.restore();
+  // Street glow gathering at the horizon
+  const hz = cx.createLinearGradient(0, h * .58, 0, h);
+  hz.addColorStop(0, win.replace(/[\d.]+\)$/, '0)')); hz.addColorStop(1, win.replace(/[\d.]+\)$/, '.2)'));
+  cx.fillStyle = hz; cx.fillRect(0, h * .58, w, h * .42);
   BLDS.forEach(function (b) {
     const bx = b.x * sc, bw = b.w * sc, bh = b.h * (h / 500);
     cx.fillStyle = wall; cx.fillRect(bx, h - bh, bw, bh);
@@ -263,18 +302,17 @@ const BG_DEFS = {
     cx.fillStyle = shimmer; cx.fillRect(0, h * .52, w, h * .23);
     const sand = cx.createLinearGradient(0, h * .75, 0, h); sand.addColorStop(0, '#d4b878'); sand.addColorStop(.4, '#c8a858'); sand.addColorStop(1, '#b89040');
     cx.fillStyle = sand; cx.fillRect(0, h * .74, w, h * .26);
-    cx.fillStyle = 'rgba(180,150,80,.25)';
-    for (let si = 0; si < 120; si++) cx.fillRect(Math.random() * w, h * .76 + Math.random() * h * .22, 1 + Math.random() * 2, 1);
-    for (let pi = 0; pi < 4; pi++) {
-      const px = w * (.08 + pi * .26), py = h * .74;
-      cx.fillStyle = '#1a1008'; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px + 5, py - h * .18); cx.lineTo(px - 2, py - h * .15); cx.closePath(); cx.fill();
-      for (let pli = 0; pli < 5; pli++) {
-        const pa = (pli / 5) * 3.14 - 1.5;
-        cx.beginPath(); cx.moveTo(px + 3, py - h * .18);
-        cx.quadraticCurveTo(px + 3 + Math.cos(pa) * w * .06, py - h * .18 + Math.sin(pa) * h * .06, px + 3 + Math.cos(pa) * w * .1, py - h * .18 + Math.sin(pa) * h * .1);
-        cx.lineWidth = 3; cx.strokeStyle = '#1a1008'; cx.stroke();
-      }
+    cx.fillStyle = 'rgba(150,120,60,.22)';
+    SAND.forEach(function (g) { cx.fillRect(g.x * w, h * .76 + g.y * h * .22, g.w, 1); });
+    // Sun path glittering on the water
+    for (let gi = 0; gi < 26; gi++) {
+      const gy = h * (.535 + gi * .0078), gw = w * (.012 + gi * .0035) * (.6 + .4 * Math.sin(bgFr * .05 + gi * 1.7));
+      cx.fillStyle = 'rgba(255,244,200,' + (.5 - gi * .014).toFixed(3) + ')';
+      cx.fillRect(w * .55 - gw / 2 + Math.sin(bgFr * .03 + gi) * w * .004, gy, gw, h * .003);
     }
+    // Two palms leaning in from the edges
+    dPalm(cx, w * .1, h * .8, h * .42, .16, w);
+    dPalm(cx, w * .93, h * .84, h * .5, -.2, w);
   },
   sunset(cx, w, h) {
     const g = cx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#090408'); g.addColorStop(.25, '#3a1108'); g.addColorStop(.62, '#782e0e'); g.addColorStop(1, '#280e05');
@@ -327,6 +365,12 @@ export function drawBg() {
   bgCx.clearRect(0, 0, w, h);
   const fn = BG_DEFS[curBg];
   if (fn) fn(bgCx, w, h);
+  if (snapAlpha > .01) {
+    bgCx.save(); bgCx.globalAlpha = snapAlpha; bgCx.drawImage(snapCv, 0, 0, w, h); bgCx.restore();
+    const nowT = performance.now();
+    snapAlpha -= Math.min(.34, (nowT - (snapT || nowT)) / 900);   // ~0.9 s dissolve, independent of frame rate
+    snapT = nowT;
+  }
   bgFr++;
 }
 

@@ -5,22 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chill Desk</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Crimson+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#14110e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="load"><canvas id="load-particles"></canvas><div id="load-glow"></div><h1>chill desk</h1><div id="lbw"><div id="lb"></div></div></div>
 <canvas id="bg"></canvas>
 <canvas id="c3d"></canvas>
+<div id="vig" aria-hidden="true"></div>
 <div id="td"></div>
 <!-- Pomodoro focus timer -->
 <div id="pomo" title="Click to start focus">
   <svg id="pomo-ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="none" stroke="rgba(200,150,70,.15)" stroke-width="2.5"/><circle id="pomo-arc" cx="22" cy="22" r="20" fill="none" stroke="rgba(220,175,100,.8)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="125.66" transform="rotate(-90 22 22)"/></svg>
   <span id="pomo-label">25:00</span>
 </div>
-<!-- Background crossfade snapshot -->
-<div id="bg-snap"></div>
-<div id="ebadge">Edit Mode — drag items to rearrange</div>
+<div id="ebadge"><i class="dot"></i><span id="ebadge-text">Edit Mode — drag items to rearrange</span></div>
 <div id="panel-overlay"></div>
 <div id="keyhint">Keys: L Lamp C Ceiling M Music A Ambient E Edit F Fullscreen</div>
 <div id="shelf" role="dialog" aria-label="Items">
@@ -33,7 +35,7 @@
   <div id="bg-list" role="listbox"></div>
 </div>
 <div id="brpop">
-  <label>☀ Brightness</label>
+  <i data-icon="sun" data-icon-size="16"></i><label>Brightness</label>
   <input id="brs" type="range" min="0" max="100" value="50">
   <span id="brv">50</span>
 </div>
@@ -41,26 +43,26 @@
   <span id="ttl">chill desk</span>
   <div class="sep"></div>
   <div class="btn-group" role="group" aria-label="Panels">
-    <button class="btn" id="b-items" aria-label="Items" title="Items (I)">📦</button>
-    <button class="btn" id="b-bg" aria-label="Background" title="Background (B)">🌄</button>
+    <button class="btn" id="b-items" aria-label="Items" title="Items (I)" data-icon="items"></button>
+    <button class="btn" id="b-bg" aria-label="Background" title="Background (B)" data-icon="scene"></button>
   </div>
   <div class="sep"></div>
   <div class="btn-group" role="group" aria-label="Lights &amp; Ambient">
-    <button class="btn" id="b-lights" aria-label="Lights" title="Lights">💡</button>
-    <button class="btn" id="b-music" role="switch" aria-checked="false" aria-label="Music" title="Music (M)">🎵</button>
-    <button class="btn" id="b-ambient" aria-label="Ambient" title="Ambient (A)">🎧</button>
+    <button class="btn" id="b-lights" aria-label="Lights" title="Lights" data-icon="light"></button>
+    <button class="btn" id="b-music" role="switch" aria-checked="false" aria-label="Music" title="Music (M)" data-icon="music"></button>
+    <button class="btn" id="b-ambient" aria-label="Ambient" title="Ambient (A)" data-icon="ambient"></button>
   </div>
   <div class="sep"></div>
   <div class="btn-group" role="group" aria-label="Scene">
-    <button class="btn" id="b-bright" aria-label="Brightness" title="Brightness (.)">🔆</button>
-    <button class="btn" id="b-fs" aria-label="Fullscreen" title="Fullscreen (F)">⛶</button>
+    <button class="btn" id="b-bright" aria-label="Brightness" title="Brightness (.)" data-icon="sun"></button>
+    <button class="btn" id="b-fs" aria-label="Fullscreen" title="Fullscreen (F)" data-icon="expand"></button>
   </div>
   <div class="sep"></div>
   <div class="btn-group" role="group" aria-label="Edit">
-    <button class="btn" id="b-edit" role="switch" aria-checked="false" aria-label="Edit mode" title="Edit (E)">✏️</button>
-    <button class="btn" id="b-todo" aria-label="Todo" title="Todo (T)">📝</button>
-    <button class="btn" id="b-help" aria-label="Help" title="Help (H)">?</button>
-    <button class="btn" id="b-settings" aria-label="Settings" title="Settings">⚙️</button>
+    <button class="btn" id="b-edit" role="switch" aria-checked="false" aria-label="Edit mode" title="Edit (E)" data-icon="move"></button>
+    <button class="btn" id="b-todo" aria-label="Todo" title="Todo (T)" data-icon="todo"></button>
+    <button class="btn" id="b-help" aria-label="Help" title="Help (H)" data-icon="help"></button>
+    <button class="btn" id="b-settings" aria-label="Settings" title="Settings" data-icon="settings"></button>
   </div>
   <div id="sp" aria-hidden="true">
     <div class="sb" style="--t:.55s;--h:5px"></div>
@@ -73,19 +75,19 @@
 
 <!-- Ambient sounds panel -->
 <div id="ambient-panel">
-  <div id="ambient-header"><span>🎧 Ambient Sounds</span></div>
-  <div class="amb-row" data-sound="rain"><span class="amb-icon">🌧</span><span class="amb-name">Rain</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
-  <div class="amb-row" data-sound="fire"><span class="amb-icon">🔥</span><span class="amb-name">Fireplace</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
-  <div class="amb-row" data-sound="wave"><span class="amb-icon">🌊</span><span class="amb-name">Waves</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
-  <div class="amb-row" data-sound="bird"><span class="amb-icon">🐦</span><span class="amb-name">Birds</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
-  <div class="amb-row" data-sound="wind"><span class="amb-icon">💨</span><span class="amb-name">Wind</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
+  <div id="ambient-header" class="ph"><i data-icon="ambient" data-icon-size="15"></i><span>Ambient Sounds</span></div>
+  <div class="amb-row" data-sound="rain"><span class="amb-icon" data-icon="rain"></span><span class="amb-name">Rain</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
+  <div class="amb-row" data-sound="fire"><span class="amb-icon" data-icon="fire"></span><span class="amb-name">Fireplace</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
+  <div class="amb-row" data-sound="wave"><span class="amb-icon" data-icon="wave"></span><span class="amb-name">Waves</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
+  <div class="amb-row" data-sound="bird"><span class="amb-icon" data-icon="bird"></span><span class="amb-name">Birds</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
+  <div class="amb-row" data-sound="wind"><span class="amb-icon" data-icon="wind"></span><span class="amb-name">Wind</span><input class="amb-vol" type="range" min="0" max="100" value="70"><div class="amb-tog" role="switch" aria-checked="false" tabindex="0"></div></div>
 </div>
 
 <!-- Music player panel -->
 <div id="music-panel">
-  <div id="music-header">
-    <span>🎵 Music</span>
-    <button id="music-close">✕</button>
+  <div id="music-header" class="ph">
+    <i data-icon="music" data-icon-size="15"></i><span>Music</span>
+    <button id="music-close" class="x" aria-label="Close" data-icon="close" data-icon-size="14"></button>
   </div>
   <div id="music-tabs">
     <button class="mtab on" data-src="bandcamp" title="Bandcamp">BC</button>
@@ -103,7 +105,7 @@
     <div class="msrc" data-src="spotify">
       <div id="music-url-bar">
         <input id="music-url" type="text" placeholder="Paste your playlist URL..." spellcheck="false">
-        <button id="music-url-go">▶</button>
+        <button id="music-url-go" aria-label="Load" data-icon="play" data-icon-size="13"></button>
       </div>
       <iframe class="music-iframe" id="spotify-iframe" data-lazy-src="https://open.spotify.com/embed/playlist/0vvXsWCC9xrXsKd4FyS8kM?utm_source=generator&theme=0"
         width="100%" height="152" frameBorder="0"
@@ -115,43 +117,43 @@
 
 <!-- Todo sticky note -->
 <div id="todo-panel">
-  <div id="todo-header">
-    <span>📝 Todo</span>
-    <button id="todo-close">✕</button>
+  <div id="todo-header" class="ph">
+    <i data-icon="todo" data-icon-size="15"></i><span>Todo</span>
+    <button id="todo-close" class="x" aria-label="Close" data-icon="close" data-icon-size="14"></button>
   </div>
   <div id="todo-list"></div>
   <div id="todo-add">
     <input id="todo-input" type="text" placeholder="Add a task..." spellcheck="false">
-    <button id="todo-add-btn">+</button>
+    <button id="todo-add-btn" aria-label="Add" data-icon="plus" data-icon-size="14"></button>
   </div>
   <div id="todo-clear-row"><a id="todo-clear" href="#">Clear completed (<span id="todo-done-count">0</span>)</a></div>
 </div>
 
 <!-- Lights panel -->
 <div id="lights-panel">
-  <div id="lights-header"><span>💡 Lights</span></div>
-  <div class="light-row" data-light="lamp"><span class="light-icon">💡</span><span class="light-name" id="light-lamp-name">Desk Lamp</span><div class="amb-tog" id="b-lamp" role="switch" aria-checked="false" tabindex="0"></div></div>
-  <div class="light-row" data-light="ceil"><span class="light-icon">🔦</span><span class="light-name" id="light-ceil-name">Ceiling Light</span><div class="amb-tog" id="b-ceil" role="switch" aria-checked="false" tabindex="0"></div></div>
-  <div class="light-row" data-light="candle"><span class="light-icon">🕯</span><span class="light-name" id="light-candle-name">Candles</span><div class="amb-tog" id="b-candle" role="switch" aria-checked="false" tabindex="0"></div></div>
+  <div id="lights-header" class="ph"><i data-icon="light" data-icon-size="15"></i><span>Lights</span></div>
+  <div class="light-row" data-light="lamp"><span class="light-icon" data-icon="lamp"></span><span class="light-name" id="light-lamp-name">Desk Lamp</span><div class="amb-tog" id="b-lamp" role="switch" aria-checked="false" tabindex="0"></div></div>
+  <div class="light-row" data-light="ceil"><span class="light-icon" data-icon="lantern"></span><span class="light-name" id="light-ceil-name">Ceiling Light</span><div class="amb-tog" id="b-ceil" role="switch" aria-checked="false" tabindex="0"></div></div>
+  <div class="light-row" data-light="candle"><span class="light-icon" data-icon="candle"></span><span class="light-name" id="light-candle-name">Candles</span><div class="amb-tog" id="b-candle" role="switch" aria-checked="false" tabindex="0"></div></div>
 </div>
 
 <!-- Help panel -->
 <div id="help-panel">
-  <div id="help-header"><span>❓ Help</span></div>
+  <div id="help-header" class="ph"><i data-icon="help" data-icon-size="15"></i><span>Help</span></div>
   <div id="help-body">
-    <div class="help-item"><span class="help-icon">👆</span><span id="help-tap">Tap items to interact (lamp, candles, record player)</span></div>
-    <div class="help-item"><span class="help-icon">🔄</span><span id="help-orbit">Right-drag / Alt+drag to orbit camera</span></div>
-    <div class="help-item"><span class="help-icon">🔍</span><span id="help-zoom">Scroll to zoom (pinch on mobile)</span></div>
-    <div class="help-item"><span class="help-icon">↔️</span><span id="help-pan">Middle-drag to pan (two-finger drag on mobile)</span></div>
-    <div class="help-item"><span class="help-icon">✏️</span><span id="help-edit">Edit mode: drag items to rearrange</span></div>
-    <div class="help-item"><span class="help-icon">🍅</span><span id="help-pomo">Tap tomato to start/pause focus timer</span></div>
-    <div class="help-item help-desktop"><span class="help-icon">⌨️</span><span id="help-keys">L Lamp · C Ceiling · K Candles · M Music · A Ambient · E Edit · I Items · B Background · H Help</span></div>
+    <div class="help-item"><span class="help-icon" data-icon="tap" data-icon-size="16"></span><span id="help-tap">Tap items to interact (lamp, candles, record player)</span></div>
+    <div class="help-item"><span class="help-icon" data-icon="orbit" data-icon-size="16"></span><span id="help-orbit">Right-drag / Alt+drag to orbit camera</span></div>
+    <div class="help-item"><span class="help-icon" data-icon="zoom" data-icon-size="16"></span><span id="help-zoom">Scroll to zoom (pinch on mobile)</span></div>
+    <div class="help-item"><span class="help-icon" data-icon="pan" data-icon-size="16"></span><span id="help-pan">Middle-drag to pan (two-finger drag on mobile)</span></div>
+    <div class="help-item"><span class="help-icon" data-icon="move" data-icon-size="16"></span><span id="help-edit">Edit mode: drag items to rearrange</span></div>
+    <div class="help-item"><span class="help-icon" data-icon="timer" data-icon-size="16"></span><span id="help-pomo">Tap tomato to start/pause focus timer</span></div>
+    <div class="help-item help-desktop"><span class="help-icon" data-icon="keyboard" data-icon-size="16"></span><span id="help-keys">L Lamp · C Ceiling · K Candles · M Music · A Ambient · E Edit · I Items · B Background · H Help</span></div>
   </div>
 </div>
 
 <!-- Settings panel -->
 <div id="settings-panel">
-  <div id="settings-header"><span>⚙ Settings</span></div>
+  <div id="settings-header" class="ph"><i data-icon="settings" data-icon-size="15"></i><span>Settings</span></div>
   <div class="settings-section">
     <span class="settings-label" id="settings-lang-label">Language</span>
     <div class="settings-options">
@@ -170,6 +172,8 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

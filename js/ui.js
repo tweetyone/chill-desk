@@ -4,7 +4,10 @@
 import { DEFS, placed, placeItem, removeItem, saveState, DEFAULT_ITEMS } from './items-registry.js';
 import { BG_LIST, curBg, setCurBg } from './backgrounds.js';
 import { t, tItem, tBg, toggleLang, getLang } from './i18n.js';
-import { applyBr, BBASE, ceilLight, ceilSpot, fixtureMat, paperMat, lanternGlowMat, winLight } from './scene.js';
+import { applyBr, setCeiling } from './scene.js';
+import { icon, hydrateIcons, ITEM_ICONS } from './icons.js';
+
+hydrateIcons();
 import { bindLofiControls, startRain, stopRain, rOn, startFire, stopFire, fireOn, startWaves, stopWaves, waveOn, startBirds, stopBirds, birdOn, startWind, stopWind, windOn, setSoundVolume } from './audio.js';
 
 // Sound toggle map for the ambient panel
@@ -84,6 +87,8 @@ function toggleMusic() {
   }
 }
 
+let _syncLights = null;
+
 // --- Shelf (items panel) ---
 export function buildShelf() {
   const el = $('shelf-list'); el.innerHTML = '';
@@ -98,7 +103,7 @@ export function buildShelf() {
     const tr = tItem(d.id);
     tog.setAttribute('aria-label', tr[0]);
     tog.setAttribute('tabindex', '0');
-    row.innerHTML = '<div class="si-icon">' + d.icon + '</div>'
+    row.innerHTML = '<div class="si-icon">' + icon(ITEM_ICONS[d.id] || 'items', 17) + '</div>'
       + '<div class="si-info"><span class="si-name">' + tr[0] + '</span>'
       + '<span class="si-desc">' + tr[1] + '</span></div>';
     row.appendChild(tog);
@@ -106,6 +111,7 @@ export function buildShelf() {
       e.stopPropagation();
       const id = tog.dataset.id;
       if (placed[id]) removeItem(id); else placeItem(id);
+      if (_syncLights) _syncLights();
       saveState({ bg: curBg });
       buildShelf();
     }
@@ -157,7 +163,7 @@ export function bindToolbar() {
     setLocked(!entering);
     if (!entering) clearHoverHighlight();
     this.classList.toggle('eon', entering); ariaToggle(this, entering);
-    this.textContent = entering ? '🔒' : '✏️';
+    this.innerHTML = icon(entering ? 'lock' : 'move');
     this.title = entering ? t('editLock') : t('editUnlock');
     $('ebadge').classList.toggle('show', entering);
     document.body.style.cursor = entering ? 'default' : '';
@@ -172,24 +178,25 @@ export function bindToolbar() {
     if (lp && !lp.contains(e.target) && e.target.id !== 'b-lights') lp.classList.remove('show');
   });
 
+  // Lamp / candle state lives on the buttons; items read it whenever they are (re)placed
+  function syncLights() {
+    const lampOn = $('b-lamp').classList.contains('on'), candleOn = $('b-candle').classList.contains('on');
+    if (placed['lamp'] && placed['lamp'].g.userData.setOn) placed['lamp'].g.userData.setOn(lampOn);
+    ['candle1', 'candle2'].forEach(id => { if (placed[id] && placed[id].g.userData.setOn) placed[id].g.userData.setOn(candleOn); });
+    setCeiling($('b-ceil').classList.contains('on'));
+  }
+  _syncLights = syncLights;
+
   // Lamp toggle
   $('b-lamp').addEventListener('click', function () {
     const on = this.classList.toggle('on'); ariaToggle(this, on);
-    if (placed['lamp']) {
-      const u = placed['lamp'].g.userData;
-      u.pt.intensity = on ? 3.5 : 0; u.sp.intensity = on ? 2.8 : 0; u.bm.emissiveIntensity = on ? 4.5 : 0;
-    }
-    updateLightsBtn();
+    syncLights(); updateLightsBtn();
   });
 
   // Candles toggle
   $('b-candle').addEventListener('click', function () {
     const on = this.classList.toggle('on'); ariaToggle(this, on);
-    ['candle1', 'candle2'].forEach(id => {
-      if (!placed[id]) return;
-      const u = placed[id].g.userData; u.fg.visible = on; u.cl.intensity = on ? 1.2 : 0;
-    });
-    updateLightsBtn();
+    syncLights(); updateLightsBtn();
   });
 
   // Music
@@ -313,18 +320,10 @@ export function bindToolbar() {
     }
   } catch (e) { /* noop */ }
 
-  // Ceiling lamp — layered glow: bright center fading outward
+  // Ceiling lantern
   $('b-ceil').addEventListener('click', function () {
     const on = this.classList.toggle('on'); ariaToggle(this, on);
-    ceilLight.intensity = on ? .7 : 0;
-    ceilSpot.intensity = on ? .3 : 0;
-    fixtureMat.emissiveIntensity = on ? 1.8 : 0;
-    fixtureMat.opacity = on ? .45 : .15;
-    paperMat.emissiveIntensity = on ? .4 : 0;
-    paperMat.opacity = on ? .8 : .72;
-    lanternGlowMat.emissiveIntensity = on ? .6 : 0;
-    lanternGlowMat.opacity = on ? .2 : 0;
-    updateLightsBtn();
+    syncLights(); updateLightsBtn();
   });
 
   // Highlight lights button when any light is on
@@ -366,6 +365,7 @@ export function bindToolbar() {
   $('shelf-reset').addEventListener('click', () => {
     Object.keys(placed).forEach(id => removeItem(id));
     DEFAULT_ITEMS.forEach(id => placeItem(id));
+    syncLights();
     try { localStorage.removeItem('chilldesk_state'); } catch (e) { /* noop */ }
     buildShelf();
   });
@@ -438,14 +438,14 @@ export function bindToolbar() {
       row.className = 'todo-item' + (t.done ? ' done' : '');
       const check = document.createElement('button');
       check.className = 'todo-check' + (t.done ? ' done' : '');
-      check.textContent = t.done ? '✓' : '';
+      check.innerHTML = t.done ? icon('check', 11) : ''; check.setAttribute('aria-label', t.done ? 'Mark as not done' : 'Mark as done');
       check.addEventListener('click', () => { todos[i].done = !todos[i].done; saveTodos(); renderTodos(); });
       const text = document.createElement('span');
       text.className = 'todo-text';
       text.textContent = t.text;
       const del = document.createElement('button');
       del.className = 'todo-del';
-      del.textContent = '✕';
+      del.innerHTML = icon('close', 12); del.setAttribute('aria-label', 'Delete');
       del.addEventListener('click', () => { todos.splice(i, 1); saveTodos(); renderTodos(); });
       row.appendChild(check); row.appendChild(text); row.appendChild(del);
       list.appendChild(row);

@@ -84,13 +84,10 @@ function clampWithCollision(group, newX, newZ) {
 let hoverG = null;
 function setHoverHighlight(group) {
   if (hoverG === group) return;
-  if (hoverG) { // clear previous
-    hoverG.traverse(c => { if (c.isMesh && c.material && c.material._origEmissive !== undefined) { c.material.emissiveIntensity = c.material._origEmissive; delete c.material._origEmissive; } });
-  }
+  // A small lift reads clearly on every material (the old emissive bump was invisible on most)
+  if (hoverG) hoverG.scale.setScalar(1);
   hoverG = group;
-  if (hoverG) { // apply new
-    hoverG.traverse(c => { if (c.isMesh && c.material && c.material.emissiveIntensity !== undefined) { c.material._origEmissive = c.material.emissiveIntensity; c.material.emissiveIntensity = c.material._origEmissive + .35; } });
-  }
+  if (hoverG) hoverG.scale.setScalar(1.04);
 }
 
 document.addEventListener('mousemove', function (e) {

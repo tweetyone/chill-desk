@@ -4,7 +4,7 @@
 /* global THREE */
 import { scene, SURF } from './scene.js';
 import { makeLamp, makePlayer, makeCandle, makePlant, makeCup, makeNotebook, makeClock, makeBooks, makeGlasses, makeTeapot, makeDigitalClock, make9Cat, makePomodoro, setOnGLBReady } from './items.js';
-import { ITEM_POSITIONS, DEFAULT_ITEMS } from './config.js';
+import { ITEM_POSITIONS, DEFAULT_ITEMS, DESK_BOUNDS, LAYOUT_VERSION, OLD_DESK_BOUNDS } from './config.js';
 
 function pos(id) {
   const p = ITEM_POSITIONS[id] || [0, 0, 0, 0];
@@ -13,7 +13,7 @@ function pos(id) {
 
 const ITEM_META = [
   { id: 'lamp',     icon: '💡', name: 'Desk Lamp',      desc: 'Warm brass desk lamp',       f: makeLamp },
-  { id: 'plant1',   icon: '🌿', name: 'Plant A',        desc: 'Lush small potted plant',    f: () => makePlant(1) },
+  { id: 'plant1',   icon: '🌿', name: 'Plant A',        desc: 'Leafy plant in a stoneware pot',    f: () => makePlant(1) },
   { id: 'notebook', icon: '📓', name: 'Notebook',       desc: 'Open notebook',              f: makeNotebook },
   { id: 'books',    icon: '📚', name: 'Books',          desc: 'Stack of hardcovers',        f: makeBooks },
   { id: 'cup',      icon: '☕', name: 'Coffee Cup',     desc: 'Coffee cup with saucer',     f: makeCup },
@@ -22,8 +22,8 @@ const ITEM_META = [
   { id: 'candle2',  icon: '🕯', name: 'Candle B',       desc: 'Short cream candle',         f: () => makeCandle(.52) },
   { id: 'player',   icon: '🎵', name: 'Vinyl Player',   desc: 'Retro vinyl record player',  f: makePlayer },
   { id: 'clock',    icon: '⏰', name: 'Clock',          desc: 'Brass desk clock',           f: makeClock },
-  { id: 'plant2',   icon: '🌿', name: 'Plant B',        desc: 'Mini potted plant',          f: () => makePlant(.8) },
-  { id: 'glasses',  icon: '👓', name: 'Glasses',        desc: 'Round black glasses',        f: makeGlasses },
+  { id: 'plant2',   icon: '🌿', name: 'Plant B',        desc: 'Snake plant in terracotta',          f: () => makePlant(.85, 'snake') },
+  { id: 'glasses',  icon: '👓', name: 'Glasses',        desc: 'Round tortoiseshell glasses',        f: makeGlasses },
   { id: 'teapot',   icon: '🫖', name: 'Teapot',         desc: 'Ceramic teapot',             f: makeTeapot },
   { id: 'cat9',     icon: '🐈', name: 'Cat',            desc: 'Mysterious nine-lives cat',  f: make9Cat },
   { id: 'pomo',     icon: '🍅', name: 'Pomodoro',       desc: 'Focus timer',                f: makePomodoro },
@@ -48,7 +48,7 @@ export function saveState(extra) {
       const g = placed[id].g;
       items[id] = { x: g.position.x, y: g.position.y, z: g.position.z, ry: g.rotation.y };
     });
-    const state = { ...prev, items, ...extra };
+    const state = { ...prev, items, ...extra, v: LAYOUT_VERSION };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) { /* storage full or unavailable */ }
 }
@@ -56,7 +56,19 @@ export function saveState(extra) {
 export function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const st = JSON.parse(raw);
+    // Layouts saved on the old, larger desk are re-fitted onto the new top
+    if (st && st.items && st.v !== LAYOUT_VERSION) {
+      const cx = (DESK_BOUNDS.xMax - DESK_BOUNDS.xMin) / 2, mz = (DESK_BOUNDS.zMax + DESK_BOUNDS.zMin) / 2, cz = (DESK_BOUNDS.zMax - DESK_BOUNDS.zMin) / 2;
+      Object.keys(st.items).forEach(id => {
+        const it = st.items[id];
+        it.x = Math.max(DESK_BOUNDS.xMin, Math.min(DESK_BOUNDS.xMax, it.x / OLD_DESK_BOUNDS.x * cx));
+        it.z = Math.max(DESK_BOUNDS.zMin, Math.min(DESK_BOUNDS.zMax, mz + it.z / OLD_DESK_BOUNDS.z * cz));
+      });
+      st.v = LAYOUT_VERSION;
+    }
+    return st;
   } catch (e) { return null; }
 }
 
@@ -77,7 +89,7 @@ export function placeItem(id, pos) {
   if (!d) return;
   const g = d.f();
   if (pos) {
-    g.position.set(pos.x, pos.y, pos.z);
+    g.position.set(pos.x, d.p[1], pos.z);   // height always comes from the item definition
     if (pos.ry !== undefined) g.rotation.y = pos.ry;
   } else {
     g.position.set(d.p[0], d.p[1], d.p[2]);
@@ -97,7 +109,8 @@ export function removeItem(id) {
     if (c.isMesh) {
       if (c.geometry) c.geometry.dispose();
       const mats = Array.isArray(c.material) ? c.material : [c.material];
-      mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+      // Wood textures are shared between items and the room — never dispose those
+      mats.forEach(m => { if (m.map && !m.map._shared) m.map.dispose(); m.dispose(); });
     }
   });
   // Dispose canvas texture (e.g. digital clock)
