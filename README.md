@@ -35,7 +35,8 @@ php -S localhost:8765
 | Button | Function |
 |--------|----------|
 | Items | Open items shelf |
-| Scene | Switch the view outside the window |
+| Scene | Switch the view outside the window, pick a wall colour |
+| Dice | Random room: wall colour + view + lights (`R`) |
 | Lights | Lights panel (desk lamp, ceiling lantern, candles) |
 | Music | Music player (Bandcamp / Spotify / NetEase) |
 | Ambient | Ambient sounds panel |
@@ -111,7 +112,8 @@ Five ambient sound layers, each with independent volume control:
 
 ### Other
 - 🍅 3D Pomodoro focus timer (click tomato to start, 25min work / 5min break)
-- 📦 15 desk items to place and arrange
+- 📦 19 desk items to place and arrange (six kinds of candle)
+- 🎲 Random room button and 9 wall-colour themes
 - 🌄 9 animated canvas backgrounds (including snowy night)
 - 💾 Layout and preferences saved to localStorage
 - ☕ Coffee cup favicon
