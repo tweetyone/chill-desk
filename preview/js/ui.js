@@ -4,7 +4,7 @@
 import { DEFS, placed, placeItem, removeItem, saveState, DEFAULT_ITEMS, restyleItems } from './items-registry.js';
 import { BG_LIST, curBg, setCurBg } from './backgrounds.js';
 import { t, tItem, tBg, toggleLang, getLang } from './i18n.js';
-import { applyBr, setCeiling, setRoom, curRoom, setPaint, curPaint, roomPaintable } from './scene.js';
+import { applyBr, setCeiling, setRoom, curRoom, setPaint, curPaint, roomPaintable, setLook, curLook } from './scene.js';
 import { PAINTS, CANDLE_IDS } from './config.js';
 import { ROOM_LIST } from './rooms.js';
 import { icon, hydrateIcons, ITEM_ICONS } from './icons.js';
@@ -538,6 +538,10 @@ export function bindToolbar() {
 
   // --- Settings panel ---
   $('b-settings').addEventListener('click', () => $('settings-panel').classList.toggle('show'));
+  // Look: soft / moody
+  function updateLookButtons() { document.querySelectorAll('.look-opt').forEach(b => { b.classList.toggle('active', b.dataset.look === curLook); b.textContent = t(b.dataset.look === 'moody' ? 'lookMoody' : 'lookSoft'); }); }
+  document.querySelectorAll('.look-opt').forEach(b => b.addEventListener('click', () => { setLook(b.dataset.look); updateLookButtons(); saveState({ look: curLook }); }));
+  updateLookButtons();
   // Language option buttons
   function updateLangButtons() {
     document.querySelectorAll('.settings-opt').forEach(btn => {
@@ -552,7 +556,7 @@ export function bindToolbar() {
       document.querySelectorAll('.bgo-nm').forEach(nm => {
         if (nm.dataset.bgId) nm.textContent = tBg(nm.dataset.bgId);
       });
-      updateLangButtons(); markRoom();
+      updateLangButtons(); markRoom(); updateLookButtons();
     });
   });
   updateLangButtons();

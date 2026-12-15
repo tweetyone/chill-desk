@@ -293,3 +293,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .room-sw.none{background:conic-gradient(#d9d2c6 0 25%,#f6f2ea 0 50%,#d9d2c6 0 75%,#f6f2ea 0)}
 #c3d.roomfade{animation:roomfade .7s ease-out}
 @keyframes roomfade{from{opacity:0}to{opacity:1}}
+
+/* Look: colour grade on the 3D view. Soft = gentle desaturation; moody = deeper vignette + a cool/warm split */
+#c3d{filter:saturate(.93) contrast(1.03)}
+.look-opt{flex:1;background:none;border:none;color:var(--ink-2);font-size:13px;font-weight:500;height:30px;border-radius:8px;transition:background .18s,color .18s}
+.look-opt:hover{color:var(--ink)}
+.look-opt.active{background:rgba(255,241,220,.16);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.settings-section+.settings-section{padding-top:0}
+body.look-moody #c3d{filter:saturate(.86) contrast(1.1)}
+body.look-moody #vig{background:radial-gradient(105% 85% at 50% 52%,rgba(0,0,0,0) 38%,rgba(6,4,3,.62) 100%),linear-gradient(160deg,rgba(40,70,90,.16),rgba(0,0,0,0) 45%,rgba(120,70,20,.12))}

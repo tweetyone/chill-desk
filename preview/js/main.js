@@ -2,7 +2,7 @@
 // MAIN — entry point, loading screen, animation loop
 // ============================================================
 /* global THREE */
-import { renderer, scene, camera, onResize, tickCamTween, tickLights, tickRain, tickDust, setMood, setRoom, setPaint, bgTex } from './scene.js';
+import { renderer, scene, camera, onResize, tickCamTween, tickLights, tickRain, tickDust, setMood, setRoom, setPaint, setLook, bgTex } from './scene.js';
 import { drawBg, setCurBg, curBg } from './backgrounds.js';
 import { placed, placeItem, DEFAULT_ITEMS, loadState, saveState, setItemSkin } from './items-registry.js';
 import { ROOM_LIST } from './rooms.js';
@@ -292,6 +292,7 @@ if (saved && saved.room) setRoom(saved.room);
 if (saved && saved.items && !saved.charmShown) { placeItem('charm'); }
 saveState({ charmShown: 1 });
 if (saved && saved.paint) setPaint(saved.paint, true);
+{ const q = new URLSearchParams(location.search).get('look'); setLook(q || (saved && saved.look) || 'soft'); }
 buildShelf();
 buildBgPanel();
 bindToolbar();

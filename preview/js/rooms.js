@@ -142,6 +142,28 @@ function rug(R, tint, r, z) {
   R.g.add(mk(new THREE.CircleGeometry(r || 4.1, 64), m, .3, FLOOR_Y + .012, z === undefined ? 1.6 : z, -Math.PI / 2, 0, 0));
   R.mats.rug.push(m);
 }
+// Flat-woven rectangular rug: quiet field, two thin end stripes, short fringe
+function rugRect(R, w, d, base, stripe, z) {
+  const key = 'rugRect' + base + stripe;
+  if (!texCache[key]) {
+    const cv = canvas(512, 768), c = cv.getContext('2d'); c.clearRect(0, 0, 512, 768);
+    c.fillStyle = base; c.fillRect(0, 14, 512, 740);
+    for (let y = 14; y < 754; y += 3) { c.fillStyle = 'rgba(' + (y % 6 ? '0,0,0' : '255,255,255') + ',' + (.03 + Math.random() * .05).toFixed(3) + ')'; c.fillRect(0, y, 512, 2); }
+    for (let x = 0; x < 512; x += 4) { c.fillStyle = 'rgba(0,0,0,' + (Math.random() * .05).toFixed(3) + ')'; c.fillRect(x, 14, 2, 740); }
+    c.fillStyle = stripe; [[60, 10], [84, 3], [698, 10], [681, 3]].forEach(b => c.fillRect(0, b[0], 512, b[1]));
+    c.strokeStyle = base; c.lineWidth = 2; for (let x = 3; x < 512; x += 6) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 14); c.moveTo(x, 754); c.lineTo(x, 768); c.stroke(); }
+    texCache[key] = canvasTex(cv); texCache[key]._shared = true;
+  }
+  const m = new THREE.MeshStandardMaterial({ map: texCache[key], roughness: 1, metalness: 0, envMapIntensity: .04, transparent: true, alphaTest: .4 });
+  const r = mk(new THREE.PlaneGeometry(d, w), m, .2, FLOOR_Y + .014, z === undefined ? 1.9 : z, -Math.PI / 2, 0, Math.PI / 2); R.g.add(r); R.mats.rug.push(m);
+}
+// Painted panelling on the lower wall with a cap rail and recessed panels
+function wainscot(R, h, m) {
+  const top = FLOOR_Y + h, g = R.g;
+  g.add(mk(new THREE.PlaneGeometry(ROOM_W, h), m, 0, FLOOR_Y + h / 2, BACK_Z + .03)); g.add(mk(rbox(ROOM_W, .1, .1, .03, 2), m, 0, top, BACK_Z + .06, 0, 0, 0, true)); g.add(mk(new THREE.BoxGeometry(ROOM_W, .34, .07), m, 0, FLOOR_Y + .17, BACK_Z + .05));
+  for (let i = 0; i < 8; i++) { const x = -HALF + 1.125 + i * 2.25, pw = 1.75, ph = h - 1.0, y = FLOOR_Y + .55 + ph / 2; [[pw, .05, 0, ph / 2], [pw, .05, 0, -ph / 2], [.05, ph, pw / 2, 0], [.05, ph, -pw / 2, 0]].forEach(b => g.add(mk(new THREE.BoxGeometry(b[0], b[1], .035), m, x + b[2], y + b[3], BACK_Z + .045))); }
+  [-1, 1].forEach(s => { g.add(mk(new THREE.PlaneGeometry(ROOM_D, h), m, s * (HALF - .03), FLOOR_Y + h / 2, BACK_Z + ROOM_D / 2, 0, -s * Math.PI / 2, 0)); g.add(mk(new THREE.BoxGeometry(.1, .1, ROOM_D), m, s * (HALF - .06), top, BACK_Z + ROOM_D / 2)); });
+}
 function cord(R, m, x, y, z) { R.g.add(mk(new THREE.CylinderGeometry(.008, .008, CEIL_Y - y, 6), m, x, (CEIL_Y + y) / 2, z)); R.g.add(mk(new THREE.CylinderGeometry(.14, .14, .04, 20), m, x, CEIL_Y - .02, z)); }
 function shelf(R, x, y, m, w) { const s = new THREE.Group(); s.add(mk(rbox(w || 2.6, .1, .62, .03), m, 0, 0, 0, 0, 0, 0, true)); [-.9, .9].forEach(dx => s.add(mk(new THREE.BoxGeometry(.04, .3, .04), brassM(), dx * (w || 2.6) / 2.6, -.2, -.26))); s.position.set(x, y, BACK_Z + .33); R.g.add(s); return s; }
 function lathe(pts, seg) { return new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg || 32); }
@@ -175,7 +197,7 @@ function booksTexture() {
 }
 function tatamiTexture() {
   const cv = canvas(512, 512), c = cv.getContext('2d');
-  for (let m = 0; m < 2; m++) { const y0 = m * 256; c.fillStyle = m ? '#b9b07a' : '#c2b984'; c.fillRect(0, y0, 512, 256); c.strokeStyle = 'rgba(90,90,40,.18)'; c.lineWidth = 1; for (let y = y0; y < y0 + 256; y += 3) { c.beginPath(); c.moveTo(0, y); c.lineTo(512, y); c.stroke(); } c.fillStyle = '#2c3a2c'; c.fillRect(0, y0, 512, 9); c.fillRect(0, y0 + 247, 512, 9); }
+  for (let m = 0; m < 2; m++) { const y0 = m * 256; c.fillStyle = m ? '#aaa58c' : '#b3ae95'; c.fillRect(0, y0, 512, 256); c.strokeStyle = 'rgba(90,90,40,.18)'; c.lineWidth = 1; for (let y = y0; y < y0 + 256; y += 3) { c.beginPath(); c.moveTo(0, y); c.lineTo(512, y); c.stroke(); } c.fillStyle = '#23272b'; c.fillRect(0, y0, 512, 9); c.fillRect(0, y0 + 247, 512, 9); }
   return canvasTex(cv);
 }
 function stoneTexture(base, seed) {
@@ -256,14 +278,16 @@ const BUILD = {
   study(R) {
     R.win = { shape: 'rect', x0: -3.4, x1: 3.4, y0: 2.75, y1: 6.85 };
     const pl = tiled('plaster', () => plasterTexture(0xf6f6f6, 3), 6, 5.4);
-    const wall = surf(pl, .94, 0xcbbfae, { envMapIntensity: .035 }), side = surf(pl, .94, 0xc2b6a6, { envMapIntensity: .035 });
+    const wall = surf(pl, .94, 0xcdc8bc, { envMapIntensity: .035 }), side = surf(pl, .94, 0xbdb8ad, { envMapIntensity: .035 });
     R.mats.wall.push(wall, side); R.paint = true;
-    const trim = mat(0xe9e2d6, .55, 0);
-    shell(R, { wall, side, ceil: mat(0xcfc6b8, .96, 0, { envMapIntensity: .05 }), floor: woodMat('floor', 1 / 6, 1 / 6), trim });
-    frame(R, mat(0xe6dfd2, .5, 0), { t: .13, cols: 2, transom: .66 });
+    const trim = mat(0xdedad0, .55, 0);
+    shell(R, { wall, side, ceil: mat(0xc4c0b6, .96, 0, { envMapIntensity: .05 }), floor: woodMat('floor', 1 / 6, 1 / 6, 0xd6d0ca) });
+    wainscot(R, 3.95, mat(0x6d766c, .62, 0, { envMapIntensity: .08 }));
+    R.g.add(mk(rbox(ROOM_W, .09, .07, .02, 1), trim, 0, 8.25, BACK_Z + .035));
+    frame(R, mat(0xdedad0, .5, 0), { t: .13, cols: 2, transom: .66 });
     sill(R, woodMat('oak', 1.4, .25)); casing(R, trim);
-    const linen = mat(0xe9e0cf, .98, 0, { side: THREE.DoubleSide, envMapIntensity: .04 }); R.mats.curtain.push(linen); curtains(R, linen);
-    rug(R, 0xffffff);
+    const linen = mat(0xd3ccbd, .98, 0, { side: THREE.DoubleSide, envMapIntensity: .04 }); R.mats.curtain.push(linen); curtains(R, linen, { rod: steelM(0x1c1c1e) });
+    rugRect(R, 9.6, 6.2, '#a39a8a', '#4f4a44');
     // Framed print
     const cv = canvas(384, 512), c = cv.getContext('2d');
     c.fillStyle = '#ece4d4'; c.fillRect(0, 0, 384, 512);
@@ -284,9 +308,9 @@ const BUILD = {
   // --- Café: brick, steel shopfront window with lettering, string lights, chalkboard ---
   cafe(R) {
     R.win = { shape: 'rect', x0: -4.2, x1: 4.2, y0: 2.75, y1: 6.95 };
-    const wall = surf(tiled('brick', () => brickTexture(0x9c5b45, 0xcbbfb0, 5), 3.15, 2.6), .92);
-    const side = surf(tiled('plaster', () => plasterTexture(0xf6f6f6, 3), 6, 5.4), .94, 0xdccdb4);
-    shell(R, { wall, side, ceil: mat(0x3a322b, .95, 0), floor: surf(tiled('tile', () => tileTexture(0xe6dac4, 0x6a5648), 1.5, 1.5), .45, 0, { envMapIntensity: .3 }), trim: mat(0x2a2420, .6, 0) });
+    const wall = surf(tiled('brickDusty', () => brickTexture(0x80655a, 0x93867a, 5, .2), 3.15, 2.6), .94);
+    const side = surf(tiled('plaster', () => plasterTexture(0xf6f6f6, 3), 6, 5.4), .94, 0x2b312d);
+    shell(R, { wall, side, ceil: mat(0x262320, .95, 0), floor: woodMat('floor', 1 / 6, 1 / 6, 0xb8b0a8), trim: mat(0x1f1d1b, .6, 0) });
     const st = steelM(); frame(R, st, { t: .11, cols: 3, transom: .78, mt: .06 }); sill(R, woodMat('walnut', 1.4, .25), .2);
     // Lettering on the glass
     const lv = canvas(1024, 256), lc = lv.getContext('2d');
@@ -516,8 +540,8 @@ Object.assign(BUILD, {
   // --- Washitsu: round window on a garden, shoji screens, tatami ---
   washitsu(R) {
     R.win = { shape: 'round', x0: -2.4, x1: 2.4, y0: 2.6, y1: 7.4 };
-    const pl = tiled('plaster', () => plasterTexture(0xf6f6f6, 3), 6, 5.4), wall = surf(pl, .96, 0xd9cfb4), dw = woodMat('walnut', .15, 1.5, 0x8a7a68);
-    shell(R, { wall, side: surf(pl, .96, 0xcfc5aa), ceil: woodMat('floorLight', 1 / 6, 1 / 6, 0xc8b898), floor: surf(tiled('tatami', tatamiTexture, 3.6, 3.6), .95) });
+    const pl = tiled('plaster', () => plasterTexture(0xf6f6f6, 3), 6, 5.4), wall = surf(pl, .96, 0xcbc5b4), dw = woodMat('walnut', .15, 1.5, 0x6e645a);
+    shell(R, { wall, side: surf(pl, .96, 0xbdb7a6), ceil: woodMat('floorLight', 1 / 6, 1 / 6, 0xa89c88), floor: surf(tiled('tatami', tatamiTexture, 3.6, 3.6), .95) });
     frame(R, woodMat('walnut', .5, .1, 0x8a7a68), { t: .12, cols: 1, mt: .05 });
     [-3.05, 3.05, -6.05, 6.05].forEach(x => R.g.add(mk(new THREE.BoxGeometry(.26, ROOM_H, .14), dw, x, (FLOOR_Y + CEIL_Y) / 2, BACK_Z + .07, 0, 0, 0, true)));
     R.g.add(mk(new THREE.BoxGeometry(ROOM_W, .3, .16), dw, 0, 8.05, BACK_Z + .08, 0, 0, 0, true)); R.g.add(mk(new THREE.BoxGeometry(ROOM_W, .22, .14), dw, 0, FLOOR_Y + .11, BACK_Z + .07));
