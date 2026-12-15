@@ -58,5 +58,5 @@ export function hydrateIcons(root) {
 
 export const ITEM_ICONS = {
   lamp: 'lamp', plant1: 'leaf', plant2: 'leaf', notebook: 'book', books: 'book', cup: 'cup', dclock: 'clock', clock: 'clock',
-  candle1: 'candle', candle2: 'candle', candle3: 'candle', candle4: 'candle', candle5: 'candle', candle6: 'candle', player: 'disc', glasses: 'glasses', teapot: 'cup', cat9: 'cat', pomo: 'timer',
+  candle1: 'candle', candle2: 'candle', candle3: 'candle', candle4: 'candle', candle5: 'candle', candle6: 'candle', player: 'disc', glasses: 'glasses', teapot: 'cup', cat9: 'cat', pomo: 'timer', charm: 'dice',
 };

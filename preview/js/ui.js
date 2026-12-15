@@ -1,7 +1,7 @@
 // ============================================================
 // UI — toolbar, panels, keyboard shortcuts, accessibility
 // ============================================================
-import { DEFS, placed, placeItem, removeItem, saveState, DEFAULT_ITEMS } from './items-registry.js';
+import { DEFS, placed, placeItem, removeItem, saveState, DEFAULT_ITEMS, restyleItems } from './items-registry.js';
 import { BG_LIST, curBg, setCurBg } from './backgrounds.js';
 import { t, tItem, tBg, toggleLang, getLang } from './i18n.js';
 import { applyBr, setCeiling, setRoom, curRoom, setPaint, curPaint, roomPaintable } from './scene.js';
@@ -134,6 +134,8 @@ function changeRoom(id) {
   if (id === curRoom) return;
   const cv = $('c3d'); cv.classList.remove('roomfade'); void cv.offsetWidth; cv.classList.add('roomfade');
   setRoom(id); markRoom();
+  restyleItems((ROOM_LIST.find(r => r.id === id) || ROOM_LIST[0]).skin);   // same objects, dressed for the new room
+  if (_syncLights) _syncLights();
 }
 export function buildBgPanel() {
   const rl = $('room-list');

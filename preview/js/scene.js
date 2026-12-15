@@ -6,6 +6,7 @@ import { CAMERA, BRIGHTNESS_DEFAULT, MOODS, DEFAULT_BG, DESK, PAINTS } from './c
 import { makeGlow, setMaxAnisotropy } from './textures.js';
 import { DIM, col, mat, glaze, mk, rbox, woodMat } from './kit.js';
 import { buildRoom, disposeRoom, DEFAULT_ROOM } from './rooms.js';
+import { setBgScroll } from './backgrounds.js';
 export { col, mat, glaze, mk, rbox, woodMat };
 
 const { FLOOR_Y, BACK_Z, WALL_T } = DIM;
@@ -130,6 +131,7 @@ export function setRoom(id) {
   lanternGlow.position.copy(room.pendant.pos); lanternGlow.scale.setScalar(room.pendant.glow || .001); lanternGlow.material.color.set(room.pendant.color);
   room.pendant.set(ceilK);
   setDeskWood(room.deskWood, room.deskTint);
+  setBgScroll(room.scroll);
   applyPaint(true);
   for (let i = 0; i < RAIN_N; i++) seedDrop(i, false);
   updView();

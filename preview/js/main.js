@@ -4,7 +4,8 @@
 /* global THREE */
 import { renderer, scene, camera, onResize, tickCamTween, tickLights, tickRain, tickDust, setMood, setRoom, setPaint, bgTex } from './scene.js';
 import { drawBg, setCurBg, curBg } from './backgrounds.js';
-import { placed, placeItem, DEFAULT_ITEMS, loadState, saveState } from './items-registry.js';
+import { placed, placeItem, DEFAULT_ITEMS, loadState, saveState, setItemSkin } from './items-registry.js';
+import { ROOM_LIST } from './rooms.js';
 import { rOn } from './audio.js';
 import { buildShelf, buildBgPanel, bindToolbar } from './ui.js';
 import { AUTO_ENABLE, CANDLE_IDS } from './config.js';
@@ -204,6 +205,8 @@ function animate(now) {
     }
   });
 
+  if (placed['charm'] && placed['charm'].g.userData.spin) placed['charm'].g.userData.spin.rotation.y += dt * .6;
+
   // Tonearm animation
   const bMusicEl = document.getElementById('b-music');
   const musicActive = bMusicEl && bMusicEl.classList.contains('on');
@@ -276,6 +279,8 @@ window.addEventListener('resize', () => { onResize(); });
 
 // --- Start ---
 const saved = loadState();
+// Dress the desk objects for the saved room before they are built
+setItemSkin(((saved && ROOM_LIST.find(r => r.id === saved.room)) || ROOM_LIST[0]).skin);
 if (saved && saved.items && Object.keys(saved.items).length > 0) {
   Object.keys(saved.items).forEach(id => placeItem(id, saved.items[id]));
   if (saved.bg) setCurBg(saved.bg);
@@ -283,6 +288,9 @@ if (saved && saved.items && Object.keys(saved.items).length > 0) {
   DEFAULT_ITEMS.forEach(id => placeItem(id));
 }
 if (saved && saved.room) setRoom(saved.room);
+// The room charm is new: show it once to people who already had a saved desk
+if (saved && saved.items && !saved.charmShown) { placeItem('charm'); }
+saveState({ charmShown: 1 });
 if (saved && saved.paint) setPaint(saved.paint, true);
 buildShelf();
 buildBgPanel();

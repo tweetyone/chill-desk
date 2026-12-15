@@ -29,6 +29,8 @@ export const MOODS = {
   space:     { win: 0xc49cff, winI: .9,  sky: 0x4a3078, ground: 0x18141c, hemiI: .15, fillI: .05, exp: 1.04 },
   morning:   { win: 0xffc8a8, winI: 2.3, sky: 0xc0a8d8, ground: 0x5a4a4a, hemiI: .62, fillI: .25, exp: .96 },
   snow:      { win: 0xc2ceff, winI: 1.6, sky: 0x6670a0, ground: 0x2a2630, hemiI: .23, fillI: .09, exp: 1.0 },
+  ocean:     { win: 0x7fe0f0, winI: 1.4, sky: 0x2f7a8a, ground: 0x0c2630, hemiI: .22, fillI: .07, exp: 1.0 },
+  neon:      { win: 0xff78dc, winI: 1.3, sky: 0x4a2f8a, ground: 0x101a2c, hemiI: .18, fillI: .05, exp: 1.0 },
 };
 
 // --- Wall paints (for rooms with paintable walls); curtain / rug are tints multiplied on top ---
@@ -65,13 +67,14 @@ export const ITEM_POSITIONS = {
   teapot:   [-2.2, 0, .45,   .5],
   cat9:     [4.3,  0, 1.8,   -.5],
   pomo:     [-1.75, 0, .2,   0],
+  charm:    [2.55, 0, 1.75,  -.3],
 };
 
 // Every candle-type item (lit together by the candle switch; each can be clicked)
 export const CANDLE_IDS = ['candle1', 'candle2', 'candle3', 'candle4', 'candle5', 'candle6'];
 
 // --- Default items on desk at startup ---
-export const DEFAULT_ITEMS = ['lamp', 'plant1', 'notebook', 'cup', 'dclock', 'candle1', 'player', 'pomo'];
+export const DEFAULT_ITEMS = ['lamp', 'plant1', 'notebook', 'cup', 'dclock', 'candle1', 'player', 'pomo', 'charm'];
 
 // --- Auto-enable on load (button IDs to click after startup) ---
 export const AUTO_ENABLE = ['b-lamp', 'b-candle'];
@@ -80,7 +83,7 @@ export const AUTO_ENABLE = ['b-lamp', 'b-candle'];
 export const COLLISION_RADIUS = {
   lamp: .7, player: 1.25, candle1: .28, candle2: .28, candle3: .26, candle4: .52, candle5: .22, candle6: .44, plant1: .5, plant2: .42,
   cup: .42, notebook: .7, clock: .4, books: .55, glasses: .32, teapot: .45, dclock: .7,
-  cat9: .6, pomo: .3,
+  cat9: .6, pomo: .3, charm: .38,
   default: .5,
 };
 
