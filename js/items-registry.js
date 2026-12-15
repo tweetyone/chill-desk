@@ -3,7 +3,7 @@
 // ============================================================
 /* global THREE */
 import { scene, SURF } from './scene.js';
-import { makeJarCandle, makeTealights, makeTaper, makePillarTrio, makeLamp, makePlayer, makeCandle, makePlant, makeCup, makeNotebook, makeClock, makeBooks, makeGlasses, makeTeapot, makeDigitalClock, make9Cat, makePomodoro, setOnGLBReady } from './items.js';
+import { makeJarCandle, makeTealights, makeTaper, makePillarTrio, makeLamp, makePlayer, makeCandle, makePlant, makeCup, makeNotebook, makeClock, makeBooks, makeGlasses, makeTeapot, makeDigitalClock, make9Cat, makePomodoro, makeCharm, setItemSkin, setOnGLBReady } from './items.js';
 import { ITEM_POSITIONS, DEFAULT_ITEMS, DESK_BOUNDS, LAYOUT_VERSION, OLD_DESK_BOUNDS } from './config.js';
 
 function pos(id) {
@@ -30,6 +30,7 @@ const ITEM_META = [
   { id: 'glasses',  icon: '👓', name: 'Glasses',        desc: 'Round tortoiseshell glasses',        f: makeGlasses },
   { id: 'teapot',   icon: '🫖', name: 'Teapot',         desc: 'Ceramic teapot',             f: makeTeapot },
   { id: 'cat9',     icon: '🐈', name: 'Cat',            desc: 'Mysterious nine-lives cat',  f: make9Cat },
+  { id: 'charm',    icon: '✨', name: 'Room Charm',     desc: 'A small object that belongs to this room', f: makeCharm },
   { id: 'pomo',     icon: '🍅', name: 'Pomodoro',       desc: 'Focus timer',                f: makePomodoro },
 ];
 
@@ -123,3 +124,13 @@ export function removeItem(id) {
   delete placed[id];
   collectMeshes();
 }
+
+// Rebuild every placed item with a new skin (same positions) — used when the room changes
+export function restyleItems(skin) {
+  setItemSkin(skin);
+  Object.keys(placed).forEach(id => {
+    const g = placed[id].g, p = { x: g.position.x, z: g.position.z, ry: g.rotation.y };
+    removeItem(id); placeItem(id, p);
+  });
+}
+export { setItemSkin };

@@ -113,7 +113,8 @@ Five ambient sound layers, each with independent volume control:
 ### Other
 - 🍅 3D Pomodoro focus timer (click tomato to start, 25min work / 5min break)
 - 📦 19 desk items to place and arrange (six kinds of candle)
-- 🏠 8 rooms (study, café, beach hut, starship, forest cabin, city loft, artist studio, sketch house) — see `js/rooms.js`
+- 🏠 15 rooms (study, café, beach hut, starship, forest cabin, city loft, artist studio, sketch house, washitsu, old bookshop, night train, greenhouse, undersea cabin, wizard tower, cyberpunk flat) — see `js/rooms.js`
+- 🪄 Desk objects re-skin per room (metal, glaze, wood, LED colour) and each room has its own charm
 - 🎲 Random room button; wall paint for rooms with paintable walls
 - 🌄 9 animated canvas backgrounds (including snowy night)
 - 💾 Layout and preferences saved to localStorage

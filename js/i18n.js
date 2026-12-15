@@ -87,12 +87,12 @@ const LANGS = {
       player: ['黑胶唱机', '复古黑胶唱片机'], clock: ['座钟', '黄铜怀旧座钟'],
       plant2: ['绿植 B', '红陶盆虎尾兰'], glasses: ['眼镜', '圆框玳瑁眼镜'],
       teapot: ['茶壶', '陶瓷小茶壶'], cat9: ['九命猫', '神秘的九命猫'],
-      pomo: ['番茄钟', '专注计时器'],
+      pomo: ['番茄钟', '专注计时器'], charm: ['房间小物', '跟着房间变化的专属摆件'],
     },
     // Backgrounds
     bgs: {
       city: '深夜城市', rain: '雨夜', forest: '森林夜晚', forestday: '森林白天',
-      beach: '海边风景', sunset: '黄昏晚霞', space: '深空星云', morning: '清晨破晓', snow: '冬夜飘雪',
+      beach: '海边风景', sunset: '黄昏晚霞', space: '深空星云', morning: '清晨破晓', snow: '冬夜飘雪', ocean: '深海', neon: '霓虹都市',
     },
   },
   en: {
@@ -172,11 +172,11 @@ const LANGS = {
       player: ['Vinyl Player', 'Retro vinyl record player'], clock: ['Clock', 'Brass desk clock'],
       plant2: ['Plant B', 'Snake plant in terracotta'], glasses: ['Glasses', 'Round tortoiseshell glasses'],
       teapot: ['Teapot', 'Ceramic teapot'], cat9: ['Cat', 'Mysterious nine-lives cat'],
-      pomo: ['Pomodoro', 'Focus timer'],
+      pomo: ['Pomodoro', 'Focus timer'], charm: ['Room Charm', 'A small object that belongs to this room'],
     },
     bgs: {
       city: 'City Night', rain: 'Rainy Night', forest: 'Forest Night', forestday: 'Forest Day',
-      beach: 'Beach', sunset: 'Sunset', space: 'Deep Space', morning: 'Morning Dawn', snow: 'Snowy Night',
+      beach: 'Beach', sunset: 'Sunset', space: 'Deep Space', morning: 'Morning Dawn', snow: 'Snowy Night', ocean: 'Deep Sea', neon: 'Neon City',
     },
   },
 };

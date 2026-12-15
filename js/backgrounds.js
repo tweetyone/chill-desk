@@ -409,14 +409,84 @@ const SCENES = {
       fillRidge(cx, d, vgrad(cx, H * .9, H, '#f4f7ff', '#d5def5'));
       ST.flakes = particles(99, 130);
     },
-    anim(cx, t) {
-      for (let i = 0; i < 6; i++) { const p = ((t * .12 + i / 6) % 1); puff(cx, ST.smoke[0] + p * 34 + Math.sin(p * 6 + i) * 5, ST.smoke[1] - p * 70, 7 + p * 22, [225, 228, 250], .3 * (1 - p)); }
+    anim(cx, t, moving) {
+      if (!moving) for (let i = 0; i < 6; i++) { const p = ((t * .12 + i / 6) % 1); puff(cx, ST.smoke[0] + p * 34 + Math.sin(p * 6 + i) * 5, ST.smoke[1] - p * 70, 7 + p * 22, [225, 228, 250], .3 * (1 - p)); }
       cx.fillStyle = 'rgba(255,255,255,.85)'; cx.beginPath();
       ST.flakes.forEach(f => { const y = ((f.y + t * (.035 + f.s * .05)) % 1.05) * H - 10, x = ((f.x + Math.sin(t * .5 * f.v + f.ph) * .015 + t * .006) % 1) * W, r = .9 + f.s * 2.4; cx.moveTo(x + r, y); cx.arc(x, y, r, 0, 6.29); });
       cx.fill();
     },
   },
 };
+
+// Underwater: light shafts, drifting whale, fish schools, jellyfish, bubbles
+SCENES.ocean = {
+  back(cx) {
+    sky(cx, [[0, '#1b86a8'], [.3, '#0c5878'], [.65, '#053450'], [1, '#021a2c']]);
+    screen(cx, () => { const r = rng(101); for (let i = 0; i < 9; i++) { const x = W * (.05 + r() * .9), w0 = 20 + r() * 50, w1 = w0 * 3.5, lean = -120 + r() * 60; const g = cx.createLinearGradient(0, 0, 0, H * .85); g.addColorStop(0, 'rgba(170,240,255,' + (.14 + r() * .12).toFixed(3) + ')'); g.addColorStop(1, 'rgba(170,240,255,0)'); cx.fillStyle = g; cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x + w0, 0); cx.lineTo(x + lean + w1, H * .85); cx.lineTo(x + lean, H * .85); cx.fill(); } glow(cx, W * .5, -H * .1, H * .8, [160, 240, 255], .35, .4); });
+    const r2 = rng(102); for (let i = 0; i < 160; i++) { cx.fillStyle = 'rgba(200,245,255,' + (r2() * .25).toFixed(3) + ')'; cx.fillRect(r2() * W, r2() * H, 1.5, 1.5); }
+  },
+  animBack(cx, t) {            // a whale, far off
+    const x = ((t * 9) % (W + 700)) - 350, y = H * .3 + Math.sin(t * .2) * 20; cx.save(); cx.translate(x, y); cx.fillStyle = 'rgba(3,40,62,.55)';
+    cx.beginPath(); cx.ellipse(0, 0, 150, 40, 0, 0, 6.29); cx.fill(); cx.beginPath(); cx.moveTo(-130, 0); cx.quadraticCurveTo(-210, -6, -250, -42 + Math.sin(t) * 8); cx.quadraticCurveTo(-232, 0, -250, 40 + Math.sin(t) * 8); cx.quadraticCurveTo(-200, 12, -130, 8); cx.fill();
+    cx.beginPath(); cx.moveTo(30, 30); cx.quadraticCurveTo(10, 80, -30, 86); cx.quadraticCurveTo(0, 50, -10, 30); cx.fill(); cx.restore();
+  },
+  front(cx) {
+    const a = ridge(103, .86, .05, 1.4), b = ridge(104, .94, .035, 2.1), r = rng(105);
+    fillRidge(cx, a, '#06384c'); band(cx, H * .78, H * .96, [40, 150, 170], 0, .18, 0);
+    for (let i = 0; i < 26; i++) { const x = r() * W, base = a[Math.round(x / 4)] + 10, h = 60 + r() * 150; cx.strokeStyle = i % 2 ? '#0a5a4c' : '#0c4a58'; cx.lineWidth = 5 + r() * 6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x, base); cx.bezierCurveTo(x + 24, base - h * .35, x - 24, base - h * .7, x + 8, base - h); cx.stroke(); }
+    fillRidge(cx, b, '#03202e');
+    const cc = [[214, 96, 120], [232, 150, 90], [120, 200, 190], [170, 120, 210]];
+    for (let i = 0; i < 16; i++) { const x = r() * W, base = b[Math.round(x / 4)] + 8, c = cc[i % 4], n = 4 + (r() * 4 | 0); for (let k = 0; k < n; k++) { const a2 = -Math.PI / 2 + (k - (n - 1) / 2) * .38, l = 26 + r() * 44; cx.strokeStyle = rgba(c, .75); cx.lineWidth = 7; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x, base); cx.lineTo(x + Math.cos(a2) * l, base + Math.sin(a2) * l); cx.stroke(); cx.fillStyle = rgba(c, .9); cx.beginPath(); cx.arc(x + Math.cos(a2) * l, base + Math.sin(a2) * l, 6, 0, 6.29); cx.fill(); } }
+    ST.fish = particles(106, 34); ST.bub = particles(107, 46);
+  },
+  anim(cx, t) {
+    ST.fish.forEach((f, i) => { const sch = i % 3, dir = sch === 1 ? -1 : 1, sp = 26 + sch * 14; let x = ((f.x * 420 + t * sp) % (W + 500)) - 250; if (dir < 0) x = W - x; const y = H * (.26 + sch * .17) + (f.y - .5) * 110 + Math.sin(t * 1.5 + f.ph) * 6, s = 7 + f.s * 7; cx.fillStyle = sch === 0 ? 'rgba(255,196,120,.9)' : sch === 1 ? 'rgba(190,240,255,.85)' : 'rgba(255,150,170,.85)'; cx.beginPath(); cx.ellipse(x, y, s, s * .42, 0, 0, 6.29); cx.fill(); cx.beginPath(); cx.moveTo(x - dir * s * .8, y); cx.lineTo(x - dir * s * 1.7, y - s * .5); cx.lineTo(x - dir * s * 1.7, y + s * .5); cx.fill(); });
+    [[.2, .5, [255, 170, 220]], [.82, .38, [170, 200, 255]]].forEach((j, i) => { const x = W * j[0] + Math.sin(t * .3 + i) * 30, pu = Math.sin(t * 1.6 + i * 2), y = H * j[1] + Math.sin(t * .4 + i * 3) * 24 - pu * 4, rr = 30 + pu * 3; cx.save(); cx.globalCompositeOperation = 'lighter'; glow(cx, x, y, 80, j[2], .3, .4); cx.restore(); cx.fillStyle = rgba(j[2], .6); cx.beginPath(); cx.ellipse(x, y, rr, rr * .7, 0, Math.PI, 0); cx.fill(); cx.strokeStyle = rgba(j[2], .5); cx.lineWidth = 2; for (let k = -2; k <= 2; k++) { cx.beginPath(); cx.moveTo(x + k * 9, y); cx.bezierCurveTo(x + k * 9 + Math.sin(t * 2 + k) * 8, y + 26, x + k * 9 - Math.sin(t * 2 + k) * 8, y + 52, x + k * 11, y + 74 + pu * 6); cx.stroke(); } });
+    cx.strokeStyle = 'rgba(210,248,255,.55)'; cx.lineWidth = 1.3; ST.bub.forEach(b => { const y = H - ((b.y + t * (.03 + b.s * .05)) % 1) * H, x = b.x * W + Math.sin(t * 1.2 + b.ph) * 8, r = 2 + b.s * 5; cx.beginPath(); cx.arc(x, y, r, 0, 6.29); cx.stroke(); });
+  },
+};
+// Neon megacity in the rain
+SCENES.neon = {
+  animFixed: true,
+  back(cx) {
+    sky(cx, [[0, '#07051a'], [.4, '#1c0c3a'], [.72, '#4a1560'], [1, '#12304a']]);
+    screen(cx, () => { glow(cx, W * .3, H * .8, H * .7, [255, 60, 200], .4, .4); glow(cx, W * .75, H * .75, H * .6, [40, 220, 255], .35, .4); });
+    skyline(cx, 111, .35, .8, '#160d30');
+    band(cx, H * .3, H, [255, 70, 200], 0, .1, .2);
+  },
+  front(cx) {
+    skyline(cx, 112, .2, .58, '#100a26', [[90, 240, 255], [255, 90, 220], [255, 200, 120]], .2);
+    screen(cx, () => band(cx, H * .5, H, [60, 220, 255], 0, .12, .2));
+    ST.win = skyline(cx, 113, .1, .4, '#07051a', [[90, 240, 255], [255, 90, 220], [255, 220, 150], [170, 120, 255]], .34);
+    const r = rng(114), cols = [[255, 70, 210], [70, 235, 255], [255, 210, 90], [150, 110, 255]]; ST.signs = [];
+    for (let i = 0; i < 9; i++) { const x = 40 + i * (W - 80) / 9 + r() * 60, w = 22 + r() * 16, h = 110 + r() * 170, y = H * (.34 + r() * .3), c = cols[i % 4]; ST.signs.push({ x, y, w, h, c, ph: r() * 6 });
+      cx.fillStyle = 'rgba(6,4,16,.9)'; cx.fillRect(x - 4, y - 4, w + 8, h + 8); cx.strokeStyle = rgba(c, 1); cx.lineWidth = 3; cx.strokeRect(x, y, w, h);
+      for (let k = 0; k < Math.floor(h / 26); k++) { cx.fillStyle = rgba(c, .95); const gy = y + 8 + k * 26; if (r() > .5) { cx.fillRect(x + 5, gy, w - 10, 4); cx.fillRect(x + w / 2 - 2, gy, 4, 16); } else { cx.fillRect(x + 5, gy, 4, 16); cx.fillRect(x + w - 9, gy, 4, 16); cx.fillRect(x + 5, gy + 6, w - 10, 4); } }
+      screen(cx, () => glow(cx, x + w / 2, y + h / 2, h * .9, c, .28, .35)); }
+    cx.strokeStyle = 'rgba(255,90,220,.9)'; cx.lineWidth = 4; cx.beginPath(); cx.arc(W * .62, H * .3, 46, 0, 6.29); cx.stroke(); cx.strokeStyle = 'rgba(90,240,255,.9)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(W * .62, H * .3, 34, .4, 5.2); cx.stroke(); screen(cx, () => glow(cx, W * .62, H * .3, 150, [255, 90, 220], .3, .35));
+    ST.rain = particles(115, 90);
+  },
+  anim(cx, t) {
+    ST.win.forEach(w => { if (Math.sin(t * .9 + w.ph) > .5) { cx.fillStyle = '#07051a'; cx.fillRect(w.x, w.y, 4, 6); } });
+    ST.signs.forEach((s, i) => { if (i % 3 === 0 && Math.sin(t * 7 + s.ph) > .82) { cx.fillStyle = 'rgba(6,4,16,.75)'; cx.fillRect(s.x - 4, s.y - 4, s.w + 8, s.h + 8); } });
+    cx.save(); cx.globalCompositeOperation = 'lighter';
+    for (let l = 0; l < 3; l++) for (let k = 0; k < 4; k++) { const dir = l % 2 ? -1 : 1, y = H * (.2 + l * .11) + Math.sin(k * 3 + l) * 10; let x = ((t * (90 + l * 40) + k * 420 + l * 130) % (W + 300)) - 150; if (dir < 0) x = W - x; const c = l === 1 ? [255, 90, 120] : [255, 240, 200]; const g = cx.createLinearGradient(x - dir * 70, y, x, y); g.addColorStop(0, rgba(c, 0)); g.addColorStop(1, rgba(c, .8)); cx.strokeStyle = g; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(x - dir * 70, y); cx.lineTo(x, y); cx.stroke(); glow(cx, x, y, 10, c, .9, .3); }
+    cx.restore();
+    cx.strokeStyle = 'rgba(190,210,255,.25)'; cx.lineWidth = 1; cx.beginPath(); ST.rain.forEach(d => { const y = ((d.y + t * (.9 + d.v * .9)) % 1.1) * H - 30, x = (d.x * 1.1 * W - y * .12 + W) % (W * 1.1), l = 16 + d.s * 26; cx.moveTo(x, y); cx.lineTo(x - l * .12, y + l); }); cx.stroke();
+  },
+};
+['city', 'sunset', 'beach'].forEach(k => { SCENES[k].animFixed = true; });
+
+// Sideways travel (train window): the foreground layer scrolls, mirrored every other tile so it never shows a seam
+let scrollV = 0;
+export function setBgScroll(v) { scrollV = v || 0; }
+function drawScrolled(cx, cv, off) {
+  off = ((off % (2 * W)) + 2 * W) % (2 * W);
+  for (let i = 0; i < 4; i++) {
+    const x = i * W - off; if (x >= W || x + W <= 0) continue;
+    if (i % 2) { cx.save(); cx.translate(x + W, 0); cx.scale(-1, 1); cx.drawImage(cv, 0, 0); cx.restore(); } else cx.drawImage(cv, x, 0);
+  }
+}
 
 // ------------------------------------------------------------
 // Layer cache for the current scene only
@@ -439,8 +509,8 @@ export function drawBg() {
   bgCx.drawImage(backCv, 0, 0);
   if (s.animBack) s.animBack(bgCx, t);
   if (s.clouds) { const off = (t * (s.drift || 5)) % W; bgCx.drawImage(cloudCv, -off, 0); bgCx.drawImage(cloudCv, W - off, 0); }
-  if (s.front) bgCx.drawImage(frontCv, 0, 0);
-  if (s.anim) s.anim(bgCx, t);
+  if (s.front) { if (scrollV) drawScrolled(bgCx, frontCv, t * scrollV); else bgCx.drawImage(frontCv, 0, 0); }
+  if (s.anim && !(scrollV && s.animFixed)) s.anim(bgCx, t, !!scrollV);
   if (snapAlpha > .01) {
     bgCx.save(); bgCx.globalAlpha = snapAlpha; bgCx.drawImage(snapCv, 0, 0, W, H); bgCx.restore();
     const nowT = performance.now();
@@ -459,4 +529,6 @@ export const BG_LIST = [
   { id: 'space',     name: 'Deep Space',   c1: '#1a0f4a', c2: '#b02a8f' },
   { id: 'morning',   name: 'Morning Dawn', c1: '#7f66ae', c2: '#ffd3a2' },
   { id: 'snow',      name: 'Snowy Night',  c1: '#222a60', c2: '#c9d4f0' },
+  { id: 'ocean',     name: 'Deep Sea',     c1: '#1b86a8', c2: '#021a2c' },
+  { id: 'neon',      name: 'Neon City',    c1: '#1c0c3a', c2: '#ff46d2' },
 ];
