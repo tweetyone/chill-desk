@@ -31,19 +31,17 @@ export const MOODS = {
   snow:      { win: 0xc2ceff, winI: 1.6, sky: 0x6670a0, ground: 0x2a2630, hemiI: .23, fillI: .09, exp: 1.0 },
 };
 
-// --- Room themes: wall paint + tints (multiplied onto curtains, rug, desk wood, floor) ---
-// The shuffle button picks one of these at random together with a background and lights.
-export const DEFAULT_ROOM = 'linen';
-export const ROOM_THEMES = [
-  { id: 'linen',    zh: '亚麻米',   en: 'Linen',      wall: 0xcbbfae, curtain: 0xe9e0cf, rug: 0xffffff, desk: 0xffffff, floor: 0xffffff },
-  { id: 'sage',     zh: '鼠尾草绿', en: 'Sage',       wall: 0xa3b59c, curtain: 0xf0ecdc, rug: 0xe4f0d8, desk: 0xffffff, floor: 0xf4ecdc },
-  { id: 'rose',     zh: '灰粉',     en: 'Dusty Rose', wall: 0xd7a9a3, curtain: 0xf6e8e2, rug: 0xf8dcd6, desk: 0xffffff, floor: 0xfff0e6 },
-  { id: 'midnight', zh: '午夜蓝',   en: 'Midnight',   wall: 0x47587a, curtain: 0xcdd6ea, rug: 0xb4c2e4, desk: 0xd8cac4, floor: 0xb4a49c },
-  { id: 'terra',    zh: '陶土橘',   en: 'Terracotta', wall: 0xc88560, curtain: 0xf2e4cc, rug: 0xf4d2a6, desk: 0xfff4e4, floor: 0xf0dcc8 },
-  { id: 'lavender', zh: '薰衣草',   en: 'Lavender',   wall: 0xb3a6cf, curtain: 0xeee8f6, rug: 0xdcd2f2, desk: 0xf4e8e8, floor: 0xe8dcdc },
-  { id: 'butter',   zh: '奶油黄',   en: 'Butter',     wall: 0xe4d195, curtain: 0xfbf5e0, rug: 0xf6eed0, desk: 0xffffff, floor: 0xffffff },
-  { id: 'charcoal', zh: '炭灰',     en: 'Charcoal',   wall: 0x57534f, curtain: 0xc2bbac, rug: 0xa8a096, desk: 0xc8b8a8, floor: 0x9c8c7e },
-  { id: 'teal',     zh: '孔雀青',   en: 'Teal',       wall: 0x3f7a7c, curtain: 0xe6ece4, rug: 0xc4e4dc, desk: 0xf0e0d0, floor: 0xd8c8b8 },
+// --- Wall paints (for rooms with paintable walls); curtain / rug are tints multiplied on top ---
+export const PAINTS = [
+  { id: 'linen',    zh: '亚麻米',   en: 'Linen',      wall: 0xcbbfae, curtain: 0xffffff, rug: 0xffffff },
+  { id: 'sage',     zh: '鼠尾草绿', en: 'Sage',       wall: 0xa3b59c, curtain: 0xfbf8ee, rug: 0xe4f0d8 },
+  { id: 'rose',     zh: '灰粉',     en: 'Dusty Rose', wall: 0xd7a9a3, curtain: 0xfff2ee, rug: 0xf8dcd6 },
+  { id: 'midnight', zh: '午夜蓝',   en: 'Midnight',   wall: 0x47587a, curtain: 0xdde4f4, rug: 0xb4c2e4 },
+  { id: 'terra',    zh: '陶土橘',   en: 'Terracotta', wall: 0xc88560, curtain: 0xfff2e0, rug: 0xf4d2a6 },
+  { id: 'lavender', zh: '薰衣草',   en: 'Lavender',   wall: 0xb3a6cf, curtain: 0xf6f0fc, rug: 0xdcd2f2 },
+  { id: 'butter',   zh: '奶油黄',   en: 'Butter',     wall: 0xe4d195, curtain: 0xfffaea, rug: 0xf6eed0 },
+  { id: 'charcoal', zh: '炭灰',     en: 'Charcoal',   wall: 0x57534f, curtain: 0xd0c8ba, rug: 0xa8a096 },
+  { id: 'teal',     zh: '孔雀青',   en: 'Teal',       wall: 0x3f7a7c, curtain: 0xf2f6ee, rug: 0xc4e4dc },
 ];
 // --- Item default positions ---
 // Each: [x, yOffset (added to SURF), z, rotationY]

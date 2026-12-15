@@ -12,8 +12,8 @@ const LANGS = {
     shelfDesc: '点击开关切换上桌 / 收起',
     shelfReset: '恢复默认',
     shelfResetTitle: '恢复默认布局',
-    bgTitle: '背景',
-    roomTitle: '墙面颜色',
+    bgTitle: '房间与窗景',
+    roomTitle: '房间', viewTitle: '窗外', paintTitle: '墙面颜色',
     brightness: '亮度',
     panelGroup: '面板',
     lightGroup: '灯光与氛围',
@@ -103,8 +103,8 @@ const LANGS = {
     shelfDesc: 'Toggle items on / off the desk',
     shelfReset: 'Reset',
     shelfResetTitle: 'Reset to default layout',
-    bgTitle: 'Background',
-    roomTitle: 'Wall colour',
+    bgTitle: 'Room & View',
+    roomTitle: 'Room', viewTitle: 'View', paintTitle: 'Wall colour',
     brightness: 'Brightness',
     panelGroup: 'Panels',
     lightGroup: 'Lights & Ambient',
@@ -235,7 +235,7 @@ function applyLang() {
   const bgH2 = document.querySelector('#bgp h2');
   if (bgH2) bgH2.textContent = t('bgTitle');
   s('bgp', 'aria-label', 'bgTitle');
-  s('room-title', 'text', 'roomTitle');
+  s('room-title', 'text', 'roomTitle'); s('view-title', 'text', 'viewTitle'); s('paint-title', 'text', 'paintTitle');
   // Brightness
   const brLabel = document.querySelector('#brpop label');
   if (brLabel) brLabel.textContent = t('brightness');

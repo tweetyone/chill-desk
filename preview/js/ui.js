@@ -4,8 +4,9 @@
 import { DEFS, placed, placeItem, removeItem, saveState, DEFAULT_ITEMS } from './items-registry.js';
 import { BG_LIST, curBg, setCurBg } from './backgrounds.js';
 import { t, tItem, tBg, toggleLang, getLang } from './i18n.js';
-import { applyBr, setCeiling, setRoom, curRoom } from './scene.js';
-import { ROOM_THEMES, CANDLE_IDS } from './config.js';
+import { applyBr, setCeiling, setRoom, curRoom, setPaint, curPaint, roomPaintable } from './scene.js';
+import { PAINTS, CANDLE_IDS } from './config.js';
+import { ROOM_LIST } from './rooms.js';
 import { icon, hydrateIcons, ITEM_ICONS } from './icons.js';
 
 hydrateIcons();
@@ -123,21 +124,39 @@ export function buildShelf() {
 }
 
 // --- Background panel ---
-function markRoom() { document.querySelectorAll('.room-sw').forEach(b => { const on = b.dataset.room === curRoom; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+function markRoom() {
+  document.querySelectorAll('.room-chip').forEach(b => { const on = b.dataset.room === curRoom; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = getLang() === 'zh' ? b.dataset.zh : b.dataset.en; });
+  document.querySelectorAll('.room-sw').forEach(b => { const on = b.dataset.paint === curPaint; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  const p = roomPaintable(); $('paint-title').style.display = p ? '' : 'none'; $('paint-list').style.display = p ? '' : 'none';
+}
+// Swap the whole room with a short dip so the change doesn't pop
+function changeRoom(id) {
+  if (id === curRoom) return;
+  const cv = $('c3d'); cv.classList.remove('roomfade'); void cv.offsetWidth; cv.classList.add('roomfade');
+  setRoom(id); markRoom();
+}
 export function buildBgPanel() {
   const rl = $('room-list');
-  ROOM_THEMES.forEach(r => {
-    const b = document.createElement('button'); b.className = 'room-sw'; b.dataset.room = r.id;
+  ROOM_LIST.forEach(r => {
+    const b = document.createElement('button'); b.className = 'room-chip'; b.dataset.room = r.id; b.dataset.zh = r.zh; b.dataset.en = r.en;
+    b.addEventListener('click', () => { changeRoom(r.id); saveState({ room: r.id }); });
+    rl.appendChild(b);
+  });
+  const pl = $('paint-list');
+  const none = document.createElement('button'); none.className = 'room-sw none'; none.dataset.paint = ''; none.title = 'Original'; none.setAttribute('aria-label', 'Original wall');
+  none.addEventListener('click', () => { setPaint(''); markRoom(); saveState({ paint: '' }); }); pl.appendChild(none);
+  PAINTS.forEach(r => {
+    const b = document.createElement('button'); b.className = 'room-sw'; b.dataset.paint = r.id;
     b.style.background = '#' + r.wall.toString(16).padStart(6, '0');
     b.title = getLang() === 'zh' ? r.zh : r.en; b.setAttribute('aria-label', r.en);
-    b.addEventListener('click', () => { setRoom(r.id); markRoom(); saveState({ room: r.id }); });
-    rl.appendChild(b);
+    b.addEventListener('click', () => { setPaint(r.id); markRoom(); saveState({ paint: r.id }); });
+    pl.appendChild(b);
   });
   markRoom();
   const bl = $('bg-list');
   BG_LIST.forEach(b => {
     const row = document.createElement('div');
-    row.className = 'bgo' + (b.id === curBg ? ' on' : '');
+    row.className = 'bgo' + (b.id === curBg ? ' on' : ''); row.dataset.bg = b.id;
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', b.id === curBg ? 'true' : 'false');
     const sw = document.createElement('div'); sw.className = 'bgo-sw';
@@ -176,15 +195,19 @@ export function bindToolbar() {
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   function setSwitch(id, on) { const el = $(id); if (el.classList.contains('on') !== on) el.click(); }
   $('b-shuffle').addEventListener('click', function () {
-    const room = pick(ROOM_THEMES.filter(r => r.id !== curRoom));
-    setRoom(room.id); markRoom();
+    const room = pick(ROOM_LIST.filter(r => r.id !== curRoom));
+    changeRoom(room.id);
+    // Usually a view that suits the room, sometimes anything at all
     const rows = Array.from(document.querySelectorAll('.bgo')).filter(r => !r.classList.contains('on'));
-    if (rows.length) pick(rows).click();          // goes through the normal background handler (selection + save)
+    const fit = rows.filter(r => room.bgs.includes(r.dataset.bg));
+    const row = pick(fit.length && Math.random() < .75 ? fit : rows);
+    if (row) row.click();                          // goes through the normal background handler (selection + save)
+    setPaint(roomPaintable() && Math.random() < .5 ? pick(PAINTS).id : ''); markRoom();
     let lamp = Math.random() < .7, candle = Math.random() < .6;
-    const ceil = Math.random() < .35;
+    const ceil = Math.random() < .4;
     if (!lamp && !candle && !ceil) lamp = true;    // never leave the room with every light off
     setSwitch('b-lamp', lamp); setSwitch('b-candle', candle); setSwitch('b-ceil', ceil);
-    saveState({ room: room.id });
+    saveState({ room: room.id, paint: curPaint });
     const nm = document.querySelector('.bgo.on .bgo-nm');
     toast((getLang() === 'zh' ? room.zh : room.en) + ' · ' + (nm ? nm.textContent : ''));
     this.classList.remove('spin'); void this.offsetWidth; this.classList.add('spin');
@@ -527,7 +550,7 @@ export function bindToolbar() {
       document.querySelectorAll('.bgo-nm').forEach(nm => {
         if (nm.dataset.bgId) nm.textContent = tBg(nm.dataset.bgId);
       });
-      updateLangButtons();
+      updateLangButtons(); markRoom();
     });
   });
   updateLangButtons();

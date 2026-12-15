@@ -55,7 +55,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // --- Wood: long grain along U, planks optional. Returns { map, roughnessMap } ---
 export function woodTextures(opts) {
-  const o = Object.assign({ w: 1024, h: 512, light: 0x7a5232, dark: 0x40261a, planks: 0, butt: true, seed: 7, grain: 1, rough: [.42, .72] }, opts);
+  const o = Object.assign({ w: 1024, h: 512, light: 0x7a5232, dark: 0x40261a, planks: 0, butt: true, round: 0, seed: 7, grain: 1, rough: [.42, .72] }, opts);
   const { n2, fbm, rnd } = makeNoise(o.seed);
   const cv = document.createElement('canvas'); cv.width = o.w; cv.height = o.h;
   const rc = document.createElement('canvas'); rc.width = o.w; rc.height = o.h;
@@ -80,6 +80,7 @@ export function woodTextures(opts) {
       t = Math.max(0, Math.min(1, t));
       let r = lerp(D[0], L[0], t), g = lerp(D[1], L[1], t), b = lerp(D[2], L[2], t);
       let rough = lerp(o.rough[1], o.rough[0], t);
+      if (o.round) { const sh = .5 + .62 * Math.sin(py * Math.PI); r *= sh; g *= sh; b *= sh; }   // log / half-round profile
       if (o.planks) {
         const edge = Math.min(py, 1 - py) * plankH;
         if (edge < 1.6) { r *= .45; g *= .45; b *= .45; rough = .95; }
@@ -162,4 +163,81 @@ export function makeGlow(color, size, opacity) {
   s.renderOrder = 10;
   s.raycast = function () {}; // never intercept drag/click picking
   return s;
+}
+
+// ------------------------------------------------------------
+// Extra surface textures for the themed rooms (all tileable canvases)
+// ------------------------------------------------------------
+export function canvasTex(cv) { const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; return t; }
+function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h || w; return c; }
+const css = (c, k) => 'rgb(' + Math.round(Math.min(255, c[0] * k)) + ',' + Math.round(Math.min(255, c[1] * k)) + ',' + Math.round(Math.min(255, c[2] * k)) + ')';
+
+// Running-bond brick. vary = per-brick tone variation
+export function brickTexture(base, mortar, seed, vary) {
+  const S = 512, cv = cvs(S), c = cv.getContext('2d'), r = mulberry(seed || 5), B = hex(base);
+  c.fillStyle = css(hex(mortar), 1); c.fillRect(0, 0, S, S);
+  const rows = 8, rh = S / rows, bw = S / 3, gap = 5;
+  for (let j = 0; j < rows; j++) for (let i = -1; i < 3; i++) {
+    const x = i * bw + (j % 2 ? bw / 2 : 0), k = 1 + (r() - .5) * (vary === undefined ? .3 : vary);
+    c.fillStyle = css(B, k); c.fillRect(x + gap / 2, j * rh + gap / 2, bw - gap, rh - gap);
+    c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x + gap / 2, j * rh + gap / 2, bw - gap, 3);
+    c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x + gap / 2, (j + 1) * rh - gap / 2 - 3, bw - gap, 3);
+    for (let d = 0; d < 14; d++) { c.fillStyle = 'rgba(0,0,0,' + (r() * .08).toFixed(3) + ')'; c.fillRect(x + r() * bw, j * rh + r() * rh, 2 + r() * 5, 1 + r() * 3); }
+  }
+  return canvasTex(cv);
+}
+// Brushed metal wall panel with seams and rivets
+export function panelTexture(base, seed) {
+  const S = 512, cv = cvs(S), c = cv.getContext('2d'), r = mulberry(seed || 9), B = hex(base);
+  c.fillStyle = css(B, 1); c.fillRect(0, 0, S, S);
+  for (let y = 0; y < S; y += 2) { c.fillStyle = 'rgba(' + (r() > .5 ? '255,255,255' : '0,0,0') + ',' + (r() * .05).toFixed(3) + ')'; c.fillRect(0, y, S, 2); }
+  c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 6; c.strokeRect(0, 0, S, S);
+  c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 2; c.strokeRect(7, 7, S - 14, S - 14);
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.strokeRect(40, 40, S - 80, S - 80);
+  [[22, 22], [S - 22, 22], [22, S - 22], [S - 22, S - 22], [S / 2, 22], [S / 2, S - 22]].forEach(p => {
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(p[0] + 1, p[1] + 1.5, 6, 0, 6.29); c.fill();
+    c.fillStyle = css(B, 1.35); c.beginPath(); c.arc(p[0], p[1], 5, 0, 6.29); c.fill();
+  });
+  return canvasTex(cv);
+}
+// Two-colour checker floor tile with grout
+export function tileTexture(c1, c2) {
+  const S = 512, cv = cvs(S), c = cv.getContext('2d'), h = S / 2;
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    const g = c.createLinearGradient(i * h, j * h, i * h + h, j * h + h), C = hex((i + j) % 2 ? c2 : c1);
+    g.addColorStop(0, css(C, 1.06)); g.addColorStop(1, css(C, .92)); c.fillStyle = g; c.fillRect(i * h, j * h, h, h);
+  }
+  c.strokeStyle = 'rgba(60,50,40,.55)'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(S, 0); c.moveTo(0, h); c.lineTo(S, h); c.moveTo(0, 0); c.lineTo(0, S); c.moveTo(h, 0); c.lineTo(h, S); c.stroke();
+  return canvasTex(cv);
+}
+// Dark deck plating with a perforated grid
+export function gratingTexture(base) {
+  const S = 256, cv = cvs(S), c = cv.getContext('2d'), B = hex(base);
+  c.fillStyle = css(B, 1); c.fillRect(0, 0, S, S);
+  for (let y = 16; y < S; y += 32) for (let x = 16; x < S; x += 32) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x - 9, y - 4, 18, 8); c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x - 9, y + 4, 18, 1.5); }
+  c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 3; c.strokeRect(0, 0, S, S);
+  return canvasTex(cv);
+}
+// Studio floor: pale concrete with years of paint drips
+export function splatTexture(base, seed) {
+  const S = 1024, cv = cvs(S), c = cv.getContext('2d'), r = mulberry(seed || 3), B = hex(base);
+  c.fillStyle = css(B, 1); c.fillRect(0, 0, S, S);
+  for (let i = 0; i < 60; i++) { const x = r() * S, y = r() * S, rr = 40 + r() * 160, g = c.createRadialGradient(x, y, 0, x, y, rr), d = r() > .5; g.addColorStop(0, 'rgba(' + (d ? '0,0,0' : '255,255,255') + ',.06)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+  const cols = ['#d9534a', '#e8b23a', '#3f7fbf', '#4aa37a', '#f2efe6', '#8a5fb0', '#e88a6a', '#2c3a52'];
+  for (let i = 0; i < 46; i++) {
+    const x = 60 + r() * (S - 120), y = 60 + r() * (S - 120), rr = 4 + r() * r() * 34; c.fillStyle = cols[(r() * cols.length) | 0]; c.globalAlpha = .55 + r() * .4;
+    c.beginPath(); c.ellipse(x, y, rr, rr * (.6 + r() * .5), r() * 3, 0, 6.29); c.fill();
+    for (let d = 0; d < 6; d++) { const a = r() * 6.28, dd = rr * (1.2 + r() * 2.2); c.beginPath(); c.arc(x + Math.cos(a) * dd, y + Math.sin(a) * dd, 1 + r() * rr * .22, 0, 6.29); c.fill(); }
+  }
+  c.globalAlpha = 1;
+  return canvasTex(cv);
+}
+// Woven check for cabin curtains
+export function plaidTexture(c1, c2) {
+  const S = 128, cv = cvs(S), c = cv.getContext('2d');
+  c.fillStyle = css(hex(c1), 1); c.fillRect(0, 0, S, S);
+  c.fillStyle = 'rgba(' + hex(c2).join(',') + ',.55)'; c.fillRect(0, 0, S / 2, S); c.fillRect(0, 0, S, S / 2);
+  c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(S * .72, 0, 4, S); c.fillRect(0, S * .72, S, 4);
+  return canvasTex(cv);
 }
