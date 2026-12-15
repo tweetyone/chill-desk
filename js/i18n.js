@@ -60,7 +60,7 @@ const LANGS = {
     helpKeys: 'L 台灯 · C 吊灯 · K 蜡烛 · M 音乐 · A 氛围 · E 编辑 · I 物品 · B 背景 · R 随机房间 · H 帮助',
     // Settings
     settingsHeader: '设置',
-    settingsLang: '语言',
+    settingsLang: '语言', settingsLook: '画面氛围', lookSoft: '柔和', lookMoody: '暗调',
     lightsHeader: '灯光',
     lightLamp: '台灯', lightCeil: '吊灯', lightCandle: '蜡烛',
     btnLights: '灯光', btnLightsT: '灯光',
@@ -147,7 +147,7 @@ const LANGS = {
     helpPomo: 'Tap tomato to start/pause focus timer',
     helpKeys: 'L Lamp · C Ceiling · K Candles · M Music · A Ambient · E Edit · I Items · B Background · R Random room · H Help',
     settingsHeader: 'Settings',
-    settingsLang: 'Language',
+    settingsLang: 'Language', settingsLook: 'Look', lookSoft: 'Soft', lookMoody: 'Moody',
     lightsHeader: 'Lights',
     lightLamp: 'Desk Lamp', lightCeil: 'Ceiling Light', lightCandle: 'Candles',
     btnLights: 'Lights', btnLightsT: 'Lights',
@@ -297,7 +297,7 @@ function applyLang() {
   // Settings panel
   const setH = document.querySelector('#settings-header span');
   if (setH) setH.textContent = t('settingsHeader');
-  s('settings-lang-label', 'text', 'settingsLang');
+  s('settings-lang-label', 'text', 'settingsLang'); s('settings-look-label', 'text', 'settingsLook');
   // Settings footer
   s('settings-opensource', 'text', 'opensource');
   s('settings-contribute', 'text', 'contribute');

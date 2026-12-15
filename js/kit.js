@@ -47,11 +47,11 @@ export function rbox(w, h, d, r, seg) {
 
 // Wood sets are generated on first use (each is a per-pixel canvas, so only pay for what a room needs)
 const WOOD_SPEC = {
-  walnut:     { light: 0x8e5f3a, dark: 0x4c2e1c, seed: 7, grain: 1, rough: [.36, .6] },
+  walnut:     { light: 0x7c5a42, dark: 0x40291c, seed: 7, grain: 1, rough: [.36, .6] },
   oak:        { light: 0xb98f5e, dark: 0x8a6238, seed: 21, grain: .8, rough: [.45, .7] },
-  top:        { w: 2048, h: 1024, light: 0x8a5a36, dark: 0x3c2315, planks: 4, butt: false, seed: 13, grain: .3, rough: [.3, .55] },
+  top:        { w: 2048, h: 1024, light: 0x79583f, dark: 0x35241a, planks: 4, butt: false, seed: 13, grain: .3, rough: [.3, .55] },
   oakTop:     { w: 2048, h: 1024, light: 0xd6b48a, dark: 0xa07a4e, planks: 4, butt: false, seed: 17, grain: .3, rough: [.34, .58] },
-  floor:      { w: 1024, h: 1024, light: 0x6b4a30, dark: 0x3a2618, planks: 8, seed: 4, grain: .35, rough: [.4, .68] },
+  floor:      { w: 1024, h: 1024, light: 0x5e4a3a, dark: 0x33261d, planks: 8, seed: 4, grain: .35, rough: [.4, .68] },
   floorLight: { w: 1024, h: 1024, light: 0xd2b890, dark: 0xa88a62, planks: 8, seed: 5, grain: .35, rough: [.35, .6] },
   floorDark:  { w: 1024, h: 1024, light: 0x503624, dark: 0x2a1a10, planks: 6, seed: 6, grain: .35, rough: [.45, .72] },
   logs:       { w: 1024, h: 512, light: 0xa8703e, dark: 0x5a361c, planks: 4, round: 1, seed: 8, grain: .5, rough: [.6, .85] },

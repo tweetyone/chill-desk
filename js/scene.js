@@ -68,6 +68,13 @@ const legLen = (1.75 - .08) - FLOOR_Y, legMat = woodMat('walnut', .12, 1, 0xb8a8
   piv.add(mk(new THREE.CylinderGeometry(.078, .07, .1, 14), brassMat, 0, -legLen + .05, 0));
   deskG.add(piv);
 });
+// Soft contact shadow on the floor under the desk (grounds it; real shadows there are faint)
+(function () {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'), g = c.createRadialGradient(128, 128, 10, 128, 128, 128);
+  g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.55, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(DESK.w * 1.5, DESK.d * 2.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, toneMapped: false }));
+  ao.rotation.x = -Math.PI / 2; ao.position.set(0, FLOOR_Y + .02, .5); ao.renderOrder = 1; scene.add(ao);
+})();
 deskG.position.set(0, 1.75, .5);
 export const SURF = deskG.position.y + .12;
 export const DPLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -SURF);
@@ -149,6 +156,16 @@ export function setMood(id) {
 }
 setMood(DEFAULT_BG);
 
+// Look: 'soft' keeps the room readable, 'moody' lets it fall into shadow around the light sources
+let lookAmb = 1, lookExp = 1, lookGlow = 1;
+export let curLook = 'soft';
+export function setLook(id) {
+  curLook = id === 'moody' ? 'moody' : 'soft';
+  const m = curLook === 'moody';
+  lookAmb = m ? .4 : 1; lookExp = m ? .9 : 1; lookGlow = m ? .45 : 1;
+  document.body.classList.toggle('look-moody', m);
+}
+
 // Brightness slider: 0–100 → camera exposure plus a little ambient lift
 export function applyBr(v) { brF = .45 + v / 100 * 1.1; }
 applyBr(BRIGHTNESS_DEFAULT);
@@ -158,12 +175,12 @@ export function tickLights(dt, t) {
   themed.forEach(e => e.m.color.lerp(e.target, kr));
   mood.win.lerp(moodT.win, k); mood.sky.lerp(moodT.sky, k); mood.ground.lerp(moodT.ground, k);
   ['winI', 'hemiI', 'fillI', 'exp'].forEach(p => { mood[p] += (moodT[p] - mood[p]) * k; });
-  const amb = .6 + brF * .4;
+  const amb = (.6 + brF * .4) * lookAmb;
   hemi.color.copy(mood.sky); hemi.groundColor.copy(mood.ground); hemi.intensity = mood.hemiI * amb;
   fill.intensity = mood.fillI * amb;
   winLight.color.copy(mood.win); winLight.intensity = mood.winI;
-  winGlow.color.copy(mood.win); winGlow.intensity = mood.winI * .55;
-  renderer.toneMappingExposure = mood.exp * brF;
+  winGlow.color.copy(mood.win); winGlow.intensity = mood.winI * .34 * lookGlow;
+  renderer.toneMappingExposure = mood.exp * brF * lookExp;
   // Pendant eases on/off
   ceilK += ((ceilOn ? 1 : 0) - ceilK) * (1 - Math.exp(-dt * 6));
   ceilLight.intensity = 1.5 * ceilK;
